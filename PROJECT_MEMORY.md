@@ -18,3 +18,4 @@ Append-only log: one line per change, newest at the bottom. Format: `YYYY-MM-DD 
 - 2026-11-09 · docs · PLAN.md (done and outstanding) and this log added; CLAUDE.md points to both.
 - 2026-11-09 · docs · PLAN.md gains C11 (move inline shadows into tokens, settle hairline alphas) from the documenter's notes.
 - 2026-11-09 · setup · B2 done (PR #1 merged, production at changing-room-app.vercel.app); A2 Supabase Site URL and redirect URLs set; A3 both owners invited as admin; A4 Places API (New) key in Google Cloud project the-fitting-room-514208, restricted, in .env.local only.
+- 2026-11-09 · setup · A1 Google sign-in: OAuth consent (External, Testing) and Web client in the-fitting-room-514208, Supabase Google provider on; owners are ivan.kyuchuko@gmail.com and sabryxie@gmail.com (vaka.stz@gmail.com refused by Google as a test user, removed).

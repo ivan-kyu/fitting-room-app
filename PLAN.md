@@ -17,7 +17,7 @@ Last updated: 2026-11-09.
 | Git | GitHub `ivan-kyu/changing-room-app`. `main` holds v1 (PR #1 merged). Work on a short branch from `main`, one PR per change. |
 | Vercel | Team "Ivan's Space" (`ivan-kyu`, hobby). Project `changing-room-app` (`prj_uC3FAvtAYJb9Nnq50zu9m0kt9WTz`), GitHub connected. Production: https://changing-room-app.vercel.app. Previews: `https://*-ivan-kyu.vercel.app`. |
 | Supabase | Resource `fitting-room-db`, free plan, region Singapore (`sin1`), project ref `pvnowyixkadykcixoxws`. Installed through the Vercel Marketplace; keys live in Vercel env and `.env.local`. The local CLI is linked to a different project, so always pass `--project-ref pvnowyixkadykcixoxws` (or `--db-url`). |
-| Google Cloud | Project `the-fitting-room-514208` on the owner's personal Google account (`ivan.kyuchukov@gmail.com`), billed to "My Billing Account 1". Places API (New) key `fitting-room store loader`, restricted to that one API, lives only in `.env.local` as `GOOGLE_MAPS_API_KEY`. The Google OAuth client for A1 belongs here too. |
+| Google Cloud | Project `the-fitting-room-514208` on the owner's personal Google account (`ivan.kyuchuko@gmail.com`), billed to "My Billing Account 1". Places API (New) key `fitting-room store loader`, restricted to that one API, lives only in `.env.local` as `GOOGLE_MAPS_API_KEY`. The Google OAuth client for A1 belongs here too. |
 | AI | Vercel AI Gateway, authenticated by `VERCEL_OIDC_TOKEN` (local token expires after about 12 h: `vercel env pull .env.local --yes`). Billed to the Vercel team's gateway balance. |
 | Product docs | `CONTEXT.md` (glossary), `PRODUCT.md`, `docs/spec-v1.md`, `docs/design-brief.md`, `docs/adr/0001..0003`, `docs/reference/` (owner's reference image and model research). |
 | Design system | `DESIGN.md` + `.impeccable/design.json` (written by the Impeccable documenter), direction contract in `.impeccable/surfaces/app-page-tsx.md`. |
@@ -117,18 +117,19 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
 
 ### A. Owner setup (needs the owners; blocks real use)
 
-- [ ] **A1. Google sign-in for Supabase.**
-  1. Google Cloud Console: set up the OAuth consent screen (External, Testing; add both owners and the beta testers as test users).
-  2. Create an OAuth client ID (Web). Authorized redirect URI: `https://pvnowyixkadykcixoxws.supabase.co/auth/v1/callback`.
-  3. Supabase dashboard: Authentication, then Sign In / Providers, then Google. Enable it and paste the client ID and secret.
+- [x] **A1. Google sign-in for Supabase** (2026-11-09).
+  - Google Auth Platform in project `the-fitting-room-514208`: app "the fitting room", External, **Testing** (not published; only test users can sign in). Test users: `ivan.kyuchuko@gmail.com`, `sabryxie@gmail.com`.
+  - Web OAuth client "Supabase auth", redirect URI `https://pvnowyixkadykcixoxws.supabase.co/auth/v1/callback`.
+  - Supabase Google provider enabled with that client ID and secret. Google shows a secret only once; if it is lost, add a new secret on the client and paste it into Supabase.
+  - Checked: `/auth/v1/settings` reports Google on; `/auth/v1/authorize?provider=google` hands Google our client ID and callback with scopes `email profile`, and Google opens its sign-in page (no client or redirect error).
 
-  Done when "Continue with Google" lands on `/auth/callback` without an error.
 - [x] **A2. Supabase auth URLs** (2026-11-09). Hosted `fitting-room-db` now has:
   - Site URL: `https://changing-room-app.vercel.app`
   - Redirect URLs: `http://localhost:3000/**`, `https://*-ivan-kyu.vercel.app/**`, `https://changing-room-app.vercel.app/**`
 
   Applied with `supabase config push --project-ref pvnowyixkadykcixoxws` from a scratch copy of `config.toml` whose other values were first matched to the hosted ones, so the diff was only these two fields. **Never push the repo's `supabase/config.toml` as is**: it holds local-stack defaults and would reset these URLs and change hosted MFA, email confirmation, OTP and storage settings. Preview any push first; it prints a per-section diff before asking.
-- [x] **A3. Invite the owners** (2026-11-09). `vaka.stz@gmail.com` and `sabryxie@gmail.com` are on the Invite List as `admin`.
+- [x] **A3. Invite the owners** (2026-11-09). `ivan.kyuchuko@gmail.com` and `sabryxie@gmail.com` are on the Invite List as `admin`. (`vaka.stz@gmail.com` was dropped: Google refuses it as a test user, so it can't sign in while the app is in Testing.)
+  - Every new person must be added in two places: the Invite List and Google Auth Platform, then Audience, then Test users (project `the-fitting-room-514208`).
   - Testers later: `insert into invites (email, role) values ('<tester>@gmail.com','user');`
   - Use the email of the Google account they sign in with.
 - [x] **A4. Google Maps key** (2026-11-09). Places API (New) enabled in Google Cloud project `the-fitting-room-514208` (EEA Terms of Service accepted, billing linked). Key `fitting-room store loader` is restricted to Places API (New), with no application restriction because the loader runs from a laptop. It is in `.env.local` only. Checked with a free IDs-only Text Search (200). Add it to Vercel env only if the loader ever runs there.
