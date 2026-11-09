@@ -6,8 +6,6 @@ import { areaName, type LookView, type StoreView } from "@/lib/domain";
 import { ShuffleIcon } from "./icons";
 import { PhotoFrame, Sweep } from "./photo-frame";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
-
 export type MirrorState =
   | { kind: "idle" }
   | { kind: "making"; store: StoreView }
@@ -45,48 +43,35 @@ export function Mirror({
       style={{ height, opacity: fade }}
       className="absolute inset-x-0 top-16 flex flex-col items-center overflow-hidden px-6 pt-3 lg:static lg:h-full! lg:opacity-100! lg:px-12 lg:pb-10 lg:pt-6"
     >
-      <div className="relative min-h-0 w-full flex-1">
+      <div className="flex min-h-0 w-full flex-1 justify-center">
         {basePhotoUrl ? (
-          <>
-            {/* Her own photo sits in a card (its background is unknown); a finished Look stands straight on the paper. */}
-            <motion.div
-              animate={{ opacity: look ? 0 : 1, scale: look ? 0.985 : 1 }}
-              transition={{ duration: 0.6, ease: EASE }}
-              className="absolute inset-0"
-            >
-              <PhotoFrame
-                src={basePhotoUrl}
-                alt="Your Base Photo"
-                imgClassName={`transition-[filter] duration-700 ${making ? "saturate-[.8] brightness-[1.04]" : ""}`}
-              >
-                {making && <Sweep />}
-              </PhotoFrame>
-            </motion.div>
+          <PhotoFrame
+            src={basePhotoUrl}
+            alt="Your Base Photo"
+            onClick={look ? () => onOpenLook(look) : undefined}
+            label="Open this Look full screen"
+            imgClassName={`transition-[filter] duration-700 ${making ? "saturate-[.8] brightness-[1.04]" : ""}`}
+          >
             <AnimatePresence>
               {look && (
-                <motion.button
+                <motion.img
                   key={look.id}
-                  type="button"
-                  onClick={() => onOpenLook(look)}
-                  aria-label="Open this Look full screen"
+                  src={look.imageUrl}
+                  alt={`You in a Look from ${state.kind === "look" ? state.store.name : "this store"}`}
                   initial={{ opacity: 0, filter: "blur(14px)" }}
                   animate={{ opacity: 1, filter: "blur(0px)" }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 1.1, ease: EASE }}
-                  className="absolute inset-0 mix-blend-multiply"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- signed URL */}
-                  <img
-                    src={look.imageUrl}
-                    alt={`You in a Look from ${state.kind === "look" ? state.store.name : "this store"}`}
-                    className="h-full w-full object-contain"
-                  />
-                </motion.button>
+                  transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute inset-0 h-full w-full object-cover object-top"
+                />
               )}
             </AnimatePresence>
-          </>
+            {making && <Sweep />}
+          </PhotoFrame>
         ) : (
-          <Image src="/mirror-placeholder.webp" alt="" fill priority sizes="(max-width: 1024px) 60vw, 40vw" className="object-contain mix-blend-multiply" />
+          <div className="relative h-full w-full">
+            <Image src="/mirror-placeholder.webp" alt="" fill priority sizes="(max-width: 1024px) 60vw, 40vw" className="object-contain mix-blend-multiply" />
+          </div>
         )}
       </div>
 

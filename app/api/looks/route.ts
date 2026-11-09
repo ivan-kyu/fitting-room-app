@@ -3,7 +3,6 @@ import { pickOutfit } from "@/lib/ai/jobs";
 import { modelFor } from "@/lib/ai/models";
 import { providerFor, RefusedError, type TryOnItem } from "@/lib/ai/try-on";
 import { allOutfits, DAILY_LOOK_LIMIT, outfitKey, startOfBaliDay, type LookView } from "@/lib/domain";
-import { whitenBackdrop } from "@/lib/image";
 import { createAdminClient, getViewer } from "@/lib/supabase/server";
 
 export const maxDuration = 300;
@@ -82,10 +81,9 @@ export async function POST(request: Request) {
       const row = { user_id: profile.id, store_id: store.id, entry_ids: ids, provider: provider.id, model };
       try {
         const result = await provider.makeLook({ model, person: new Uint8Array(person), items: await load(ids), userId: profile.id });
-        const image = await whitenBackdrop(result.image);
         const id = crypto.randomUUID();
-        const path = `${profile.id}/looks/${id}.webp`;
-        await db.storage.from("private").upload(path, image.bytes, { contentType: image.mediaType });
+        const path = `${profile.id}/looks/${id}.${result.mediaType.split("/")[1] ?? "png"}`;
+        await db.storage.from("private").upload(path, result.image, { contentType: result.mediaType });
         const { data: look } = await db
           .from("looks")
           .insert({ ...row, id, status: "ok", image_path: path, duration_ms: Date.now() - started, cost_usd: result.costUsd })

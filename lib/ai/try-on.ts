@@ -26,11 +26,10 @@ function lookPrompt(items: TryOnItem[]) {
   return [
     "Image 1 is a photo of a real woman. Dress her in the clothes from the other images.",
     refs,
-    "Keep her face, hair, skin, body shape, proportions, height and pose exactly as in image 1.",
+    "Keep her face, hair, skin, body shape, proportions, height, pose, framing and background exactly as in image 1.",
     "Never slim, smooth, retouch or reshape her body.",
     "Reproduce every garment's colour, fabric, pattern, length, fit and details faithfully, as it would really sit on her.",
-    "Replace only the clothes she is wearing. Show her whole figure, head to feet, standing on a seamless pure white (#FFFFFF) studio backdrop with a faint soft shadow under her feet and empty space around her.",
-    "Return one photorealistic full-length photo with the same aspect ratio as image 1.",
+    "Replace only the clothes she is wearing. Return one photorealistic full-length photo with the same aspect ratio as image 1.",
   ].join("\n");
 }
 
