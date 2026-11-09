@@ -14,9 +14,10 @@ Last updated: 2026-11-09.
 
 | What | Where |
 |---|---|
-| Git | GitHub `ivan-kyu/changing-room-app`. Work branch `build/v1` (all v1 commits, **not pushed yet**). `main` holds only the initial commit. |
-| Vercel | Team "Ivan's Space" (`ivan-kyu`, hobby). Project `changing-room-app` (`prj_uC3FAvtAYJb9Nnq50zu9m0kt9WTz`), GitHub connected, not deployed yet. |
-| Supabase | Resource `fitting-room-db`, free plan, region Singapore (`sin1`), project ref `pvnowyixkadykcixoxws`. Installed through the Vercel Marketplace; keys live in Vercel env and `.env.local`. |
+| Git | GitHub `ivan-kyu/changing-room-app`. `main` holds v1 (PR #1 merged). Work on a short branch from `main`, one PR per change. |
+| Vercel | Team "Ivan's Space" (`ivan-kyu`, hobby). Project `changing-room-app` (`prj_uC3FAvtAYJb9Nnq50zu9m0kt9WTz`), GitHub connected. Production: https://changing-room-app.vercel.app. Previews: `https://*-ivan-kyu.vercel.app`. |
+| Supabase | Resource `fitting-room-db`, free plan, region Singapore (`sin1`), project ref `pvnowyixkadykcixoxws`. Installed through the Vercel Marketplace; keys live in Vercel env and `.env.local`. The local CLI is linked to a different project, so always pass `--project-ref pvnowyixkadykcixoxws` (or `--db-url`). |
+| Google Cloud | Project `the-fitting-room-514208` on the owner's personal Google account (`ivan.kyuchukov@gmail.com`), billed to "My Billing Account 1". Places API (New) key `fitting-room store loader`, restricted to that one API, lives only in `.env.local` as `GOOGLE_MAPS_API_KEY`. The Google OAuth client for A1 belongs here too. |
 | AI | Vercel AI Gateway, authenticated by `VERCEL_OIDC_TOKEN` (local token expires after about 12 h: `vercel env pull .env.local --yes`). Billed to the Vercel team's gateway balance. |
 | Product docs | `CONTEXT.md` (glossary), `PRODUCT.md`, `docs/spec-v1.md`, `docs/design-brief.md`, `docs/adr/0001..0003`, `docs/reference/` (owner's reference image and model research). |
 | Design system | `DESIGN.md` + `.impeccable/design.json` (written by the Impeccable documenter), direction contract in `.impeccable/surfaces/app-page-tsx.md`. |
@@ -122,19 +123,15 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
   3. Supabase dashboard: Authentication, then Sign In / Providers, then Google. Enable it and paste the client ID and secret.
 
   Done when "Continue with Google" lands on `/auth/callback` without an error.
-- [ ] **A2. Supabase auth URLs.** Under Authentication, then URL Configuration:
-  - Site URL: the production domain.
-  - Redirect URLs: `http://localhost:3000/**`, `https://*-ivan-kyu.vercel.app/**`, and the production domain plus `/**`.
+- [x] **A2. Supabase auth URLs** (2026-11-09). Hosted `fitting-room-db` now has:
+  - Site URL: `https://changing-room-app.vercel.app`
+  - Redirect URLs: `http://localhost:3000/**`, `https://*-ivan-kyu.vercel.app/**`, `https://changing-room-app.vercel.app/**`
 
-  Alternative: set `site_url` and `additional_redirect_urls` in `supabase/config.toml` and push with the CLI, but only with the owners' consent, since it changes the hosted project.
-- [ ] **A3. Invite the owners and testers.**
-  - `insert into invites (email, role) values ('<owner1>@gmail.com','admin'), ('<owner2>@gmail.com','admin');`
-  - Testers get `'user'`.
+  Applied with `supabase config push --project-ref pvnowyixkadykcixoxws` from a scratch copy of `config.toml` whose other values were first matched to the hosted ones, so the diff was only these two fields. **Never push the repo's `supabase/config.toml` as is**: it holds local-stack defaults and would reset these URLs and change hosted MFA, email confirmation, OTP and storage settings. Preview any push first; it prints a per-section diff before asking.
+- [x] **A3. Invite the owners** (2026-11-09). `vaka.stz@gmail.com` and `sabryxie@gmail.com` are on the Invite List as `admin`.
+  - Testers later: `insert into invites (email, role) values ('<tester>@gmail.com','user');`
   - Use the email of the Google account they sign in with.
-- [ ] **A4. Google Maps key.**
-  1. Enable **Places API (New)** (billing is required; there's a monthly free credit).
-  2. Create an API key restricted to that API.
-  3. Add `GOOGLE_MAPS_API_KEY` to `.env.local`. Add it to Vercel env only if the loader ever runs there.
+- [x] **A4. Google Maps key** (2026-11-09). Places API (New) enabled in Google Cloud project `the-fitting-room-514208` (EEA Terms of Service accepted, billing linked). Key `fitting-room store loader` is restricted to Places API (New), with no application restriction because the loader runs from a laptop. It is in `.env.local` only. Checked with a free IDs-only Text Search (200). Add it to Vercel env only if the loader ever runs there.
 - [ ] **A5. Supabase plan.** The free plan pauses after about a week idle, which breaks sign-in until someone resumes it. Decide whether to upgrade before beta testers join.
 - [ ] **A6. AI Gateway budget.** Set a spend limit or alert in the Vercel dashboard (AI Gateway). Each Look costs about $0.03 to $0.05; a loader run makes one AI check per candidate image.
 
@@ -145,11 +142,11 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
   2. Without `--dry-run` for Seseh, then Pererenan, then Canggu.
   3. Review in the app: Vibe Tags, thumbnails, muted versus ready Stores.
   4. Tune `checkCatalogImage` instructions in `lib/ai/jobs.ts` if bad images get through. Tune the queries in `scripts/load-stores.ts` if boutiques are missing.
-- [ ] **B2. Push and deploy.**
+- [x] **B2. Push and deploy** (2026-11-09). Pushed, merged as PR #1, production live at https://changing-room-app.vercel.app.
   1. Push `build/v1`.
   2. Check the Vercel preview: the build passes, Supabase env is set for Preview, and the AI Gateway works through OIDC on Vercel.
   3. Open a PR to `main`, merge, and confirm the production deploy.
-  4. Set the production domain (A2).
+  4. Set the production domain (A2, done).
 - [ ] **B3. Real-device QA:**
   - iOS Safari and Android Chrome: sheet drag and snap, backdrop blur performance (use a solid sheet as fallback if Android stutters), camera capture with the 5 s timer, front and back camera, safe areas, the installed home-screen app
   - desktop at 1280 to 1600 wide
@@ -214,6 +211,6 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
 
 1. Read `CLAUDE.md`, then this file, then the last 20 lines of `PROJECT_MEMORY.md`.
 2. `nvm use` (Node 22), `npm install`, `vercel env pull .env.local --yes` (refreshes the OIDC token).
-3. Work on `build/v1` or a new branch from it.
+3. Work on a new branch from `main`.
 4. Verify with `npx tsc --noEmit && npx eslint . && npm run build`. For UI work, use the `impeccable` skill and look at the rendered page at 390x844 and 1440x900.
 5. Tick the item here and append one line per change to `PROJECT_MEMORY.md`.
