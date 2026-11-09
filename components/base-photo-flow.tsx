@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { CameraIcon, CloseIcon, FlipIcon } from "./icons";
+import { PhotoFrame, Sweep } from "./photo-frame";
 
 type Issue = { code: string; message: string };
 type Step =
@@ -76,12 +77,10 @@ export function BasePhotoFlow({ userId, onClose, onAccepted }: { userId: string;
 
           <div className="relative my-5 min-h-0 flex-1">
             {"preview" in step ? (
-              <div className="absolute inset-0 mx-auto h-full w-fit max-w-full overflow-hidden rounded-[14px] shadow-float">
-                {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
-                <img src={step.preview} alt="Your photo" className="h-full w-auto max-w-full object-contain" />
-                {step.kind === "checking" && (
-                  <span aria-hidden className="absolute inset-0 animate-sweep bg-[linear-gradient(105deg,transparent_35%,rgb(255_250_244/0.6)_50%,transparent_65%)] bg-size-[250%_100%]" />
-                )}
+              <div className="absolute inset-0">
+                <PhotoFrame src={step.preview} alt="Your photo">
+                  {step.kind === "checking" && <Sweep />}
+                </PhotoFrame>
               </div>
             ) : (
               <BodyGuide className="absolute inset-0 h-full w-full text-ink/35" />

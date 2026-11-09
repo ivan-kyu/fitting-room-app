@@ -10,7 +10,8 @@ export async function POST(request: Request) {
   if (!viewer) return new Response(null, { status: 401 });
   const { profile } = viewer;
   const { path } = (await request.json()) as { path: string };
-  if (!path?.startsWith(`${profile.id}/`)) return new Response(null, { status: 400 });
+  // Only the exact key shape the client uploads, inside the caller's own folder (no traversal).
+  if (typeof path !== "string" || !new RegExp(`^${profile.id}/base-\\d+\\.jpg$`).test(path)) return new Response(null, { status: 400 });
 
   const db = createAdminClient();
   const { data: file } = await db.storage.from("private").download(path);

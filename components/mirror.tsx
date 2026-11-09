@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useTransform, type MotionValue } from "motion/
 import Image from "next/image";
 import { areaName, type LookView, type StoreView } from "@/lib/domain";
 import { ShuffleIcon } from "./icons";
+import { PhotoFrame, Sweep } from "./photo-frame";
 
 export type MirrorState =
   | { kind: "idle" }
@@ -44,19 +45,13 @@ export function Mirror({
     >
       <div className="flex min-h-0 w-full flex-1 justify-center">
         {basePhotoUrl ? (
-          <button
-            type="button"
-            disabled={!look}
-            onClick={() => look && onOpenLook(look)}
-            aria-label={look ? "Open this Look full screen" : "Your Base Photo"}
-            className="relative h-full max-w-full overflow-hidden rounded-[14px] shadow-float disabled:cursor-default"
+          <PhotoFrame
+            src={basePhotoUrl}
+            alt="Your Base Photo"
+            onClick={look ? () => onOpenLook(look) : undefined}
+            label="Open this Look full screen"
+            imgClassName={`transition-[filter] duration-700 ${making ? "saturate-[.8] brightness-[1.04]" : ""}`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- signed URL, sized by its own aspect */}
-            <img
-              src={basePhotoUrl}
-              alt="Your Base Photo"
-              className={`h-full w-auto max-w-full object-contain transition-[filter] duration-700 ${making ? "saturate-[.8] brightness-[1.04]" : ""}`}
-            />
             <AnimatePresence>
               {look && (
                 <motion.img
@@ -67,17 +62,12 @@ export function Mirror({
                   animate={{ opacity: 1, filter: "blur(0px)" }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
-                  className="absolute inset-0 h-full w-full bg-paper object-contain"
+                  className="absolute inset-0 h-full w-full object-cover object-top"
                 />
               )}
             </AnimatePresence>
-            {making && (
-              <span
-                aria-hidden
-                className="absolute inset-0 animate-sweep bg-[linear-gradient(105deg,transparent_35%,rgb(255_250_244/0.55)_50%,transparent_65%)] bg-size-[250%_100%]"
-              />
-            )}
-          </button>
+            {making && <Sweep />}
+          </PhotoFrame>
         ) : (
           <div className="relative h-full w-full">
             <Image src="/mirror-placeholder.webp" alt="" fill priority sizes="(max-width: 1024px) 60vw, 40vw" className="object-contain mix-blend-multiply" />
