@@ -58,13 +58,13 @@ A non-commercial proof of concept for two Admins and a few invited Users. Proves
 
 ## Accounts
 
-- **Supabase Auth, Google sign-in only**, gated by the Invite List through the "before user created" hook ([ADR 0002](./adr/0002-supabase-for-db-auth-storage.md)). Email magic link is the planned upgrade if the project goes public.
+- **Supabase Auth, Google sign-in only**, gated by the Invite List in the OAuth callback ([ADR 0002](./adr/0002-supabase-for-db-auth-storage.md)). Email magic link is the planned upgrade if the project goes public.
 - **Admin:** the two owners. Model settings, unlimited Looks.
 - **Every User can** delete any Look, replace their Base Photo, and delete all their data.
 
 ## AI
 
-Each job's model is configuration with a code default (overridable by environment variable). Admins change it in Model settings, effective immediately for their own account; other Users get the configured defaults. ([ADR 0003](./adr/0003-try-on-provider-adapter.md))
+Each job's model is configuration with a code default in `lib/ai/models.ts` (overridable by a `MODEL_<JOB>` environment variable). Defaults: Look maker `google/gemini-nano-banana-2.1`; every other job `anthropic/claude-haiku-5.5`. Admins change it in Model settings, effective immediately for their own account; other Users get the configured defaults. ([ADR 0003](./adr/0003-try-on-provider-adapter.md))
 
 | Job | Input | Output | Goes through |
 |---|---|---|---|
@@ -97,7 +97,7 @@ Each job's model is configuration with a code default (overridable by environmen
 ## Architecture principles (owner directive: simple, DRY, lean)
 
 - **One Next.js app.** No monorepo, no separate backend service, no microservices.
-- **No extra infrastructure.** No queues, workflow engines, Redis or cron. A Look is made inside one server request and saved before it returns; `waitUntil` lets it finish if the User leaves. The daily limit is a count of today's Looks in Postgres.
+- **No extra infrastructure.** No queues, workflow engines, Redis or cron. A Look is made inside one server request and saved before it returns; `after()` lets it finish if the User leaves. The daily limit is a count of today's Looks in Postgres.
 - **No ORM.** supabase-js with generated types; row-level security does the authorisation.
 - **No client state library.** Server components and server actions; local React state only where interaction needs it.
 - **One AI module.** A single map of job to model id (code defaults, then the Admin's saved choice). The try-on adapter is one small interface; v1 ships only the AI Gateway implementation, and each further provider (fal.ai, Google Cloud, Genlook) is one file added when the owners actually want to test it.
@@ -107,7 +107,7 @@ Each job's model is configuration with a code default (overridable by environmen
 
 ## To confirm while building
 
-- Exact model IDs: "Nano Banana 2" is Google's nickname for Gemini 3.1 Flash Image; "Nano Banana 2.1" may be a newer release or the Flash Lite variant.
+- Model IDs confirmed on the gateway: `google/gemini-nano-banana-2.1` and `google/gemini-3.1-flash-image` are separate models.
 - Genlook and Vertex Virtual Try-On input limits: garments per call, whether Outfit Shots work, swimwear behaviour.
 - Supabase free projects pause when idle; decide whether to upgrade before beta Users join.
 - Which tool does the generic Website crawl.
