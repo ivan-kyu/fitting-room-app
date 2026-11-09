@@ -194,6 +194,12 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
   - unit tests for `allOutfits` / `outfitKey` / `startOfBaliDay` (`lib/domain.ts`)
   - one Playwright smoke test for sign-in redirect, the empty state, and opening the photo flow
 
+- [ ] **C11. Design token tidy-up** (flagged by the Impeccable documenter):
+  - shadow colours are copied inline in components (e.g. `shadow-[0_1px_3px_rgb(51_25_15/0.14)]`); move them into `@theme` shadow tokens in `app/globals.css`
+  - hairline alpha drifts (header `ink/70`, header divider `ink/60`, rows `--color-rule` 16%); settle on one or two named values
+
+  Done when `DESIGN.md` names every shadow and hairline the components use.
+
 ### D. Later, or only if this goes public
 
 - [ ] **D1.** Email magic link sign-in (ADR 0002).

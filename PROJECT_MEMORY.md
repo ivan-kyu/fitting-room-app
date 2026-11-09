@@ -16,3 +16,4 @@ Append-only log: one line per change, newest at the bottom. Format: `YYYY-MM-DD 
 - 2026-11-09 · cleanup · Demo stores, test account, its files and invite deleted; database empty.
 - 2026-11-09 · design · DESIGN.md and .impeccable/design.json recorded from the shipped build (True Colour Rule for Looks).
 - 2026-11-09 · docs · PLAN.md (done and outstanding) and this log added; CLAUDE.md points to both.
+- 2026-11-09 · docs · PLAN.md gains C11 (move inline shadows into tokens, settle hairline alphas) from the documenter's notes.
