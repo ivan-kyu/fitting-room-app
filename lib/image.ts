@@ -53,6 +53,13 @@ export async function whitenBackdrop(input: Uint8Array): Promise<{ bytes: Uint8A
     for (let c = 0; c < 3; c++) data[o + c] = Math.round(data[o + c] + (255 - data[o + c]) * lift);
   }
 
+  // Backdrop the figure encloses (between arm and body) is not border-connected: lift any
+  // almost-white neutral pixel too. At this level a garment highlight barely changes.
+  for (let o = 0; o < data.length; o += 3) {
+    const lo = Math.min(data[o], data[o + 1], data[o + 2]);
+    if (lo >= TO && Math.max(data[o], data[o + 1], data[o + 2]) - lo <= NEUTRAL) data[o] = data[o + 1] = data[o + 2] = 255;
+  }
+
   const bytes = await sharp(data, { raw: info }).webp({ quality: 90 }).toBuffer();
   return { bytes: new Uint8Array(bytes), mediaType: "image/webp" };
 }

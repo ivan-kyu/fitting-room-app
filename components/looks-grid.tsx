@@ -57,7 +57,7 @@ function LookTile({ look, storeName, active, onPick }: { look: LookView; storeNa
   return (
     <button type="button" onClick={onPick} aria-label={`Look from ${storeName}, ${date}`} className="block w-full text-left">
       <span
-        className={`relative block aspect-[3/4] overflow-hidden rounded-[10px] bg-paper ring-offset-2 ring-offset-paper-2 ${active ? "ring-2 ring-ink" : ""}`}
+        className={`relative block aspect-[3/4] overflow-hidden rounded-[10px] ring-offset-2 ring-offset-paper-2 ${state === "ready" ? "bg-paper-2" : "bg-paper"} ${active ? "ring-2 ring-ink" : ""}`}
       >
         {state === "failed" ? (
           <span className="grid h-full place-items-center px-2 text-center font-display text-[18px] leading-tight text-ink-soft">{storeName}</span>
