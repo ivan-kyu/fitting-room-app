@@ -1,0 +1,213 @@
+# the fitting room: plan and status
+
+Living tracker for the PoC. **Fresh sessions start here**, after `CLAUDE.md`.
+
+- Pick an item from **Outstanding**, do it, tick it here, and append one line to `PROJECT_MEMORY.md`.
+- Keep the vocabulary from `CONTEXT.md` (Store, Catalog, Garment, Outfit Shot, Outfit, Look, Mirror, Base Photo, Stylist, Try-on Ready, Vibe Tags, Admin, Invite List).
+- Owner rules: simple, DRY, lean; nothing from Auditdata; commit on a branch, never straight to `main`.
+
+Last updated: 2026-11-09.
+
+---
+
+## 1. Where things live
+
+| What | Where |
+|---|---|
+| Git | GitHub `ivan-kyu/changing-room-app`. Work branch `build/v1` (all v1 commits, **not pushed yet**). `main` holds only the initial commit. |
+| Vercel | Team "Ivan's Space" (`ivan-kyu`, hobby). Project `changing-room-app` (`prj_uC3FAvtAYJb9Nnq50zu9m0kt9WTz`), GitHub connected, not deployed yet. |
+| Supabase | Resource `fitting-room-db`, free plan, region Singapore (`sin1`), project ref `pvnowyixkadykcixoxws`. Installed through the Vercel Marketplace; keys live in Vercel env and `.env.local`. |
+| AI | Vercel AI Gateway, authenticated by `VERCEL_OIDC_TOKEN` (local token expires after about 12 h: `vercel env pull .env.local --yes`). Billed to the Vercel team's gateway balance. |
+| Product docs | `CONTEXT.md` (glossary), `PRODUCT.md`, `docs/spec-v1.md`, `docs/design-brief.md`, `docs/adr/0001..0003`, `docs/reference/` (owner's reference image and model research). |
+| Design system | `DESIGN.md` + `.impeccable/design.json` (written by the Impeccable documenter), direction contract in `.impeccable/surfaces/app-page-tsx.md`. |
+| Architecture map and commands | `CLAUDE.md`. |
+
+---
+
+## 2. Done
+
+### 2.1 Product decisions (grilling session, 2026-11-09)
+
+All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
+
+- [x] v1 is a **PoC**: automatic Store discovery, real AI try-ons, basic accounts for the two owners and a few beta testers. Legal and terms of service ignored for now (ADR 0001). No money.
+- [x] Catalog entries come in two kinds: **Garment** (one item, one category) and **Outfit Shot** (a whole look worn by a person or mannequin).
+- [x] Stores with fewer than 3 entries show **muted** ("no try-on yet", heart only). Three entries make a Store **Try-on Ready**.
+- [x] **Womenswear and unisex only.** Menswear-only and kidswear-only shops are not Stores.
+- [x] Garment categories: top, bottom, dress, one-piece, set, outerwear, swimwear. Swimwear stays only if the chosen Look model handles it. Bags, jewellery, hats, shoes, lingerie and kidswear are excluded.
+- [x] **One physical shop = one Store.** Branches of the same label are separate Stores.
+- [x] **Look** = an AI image of the User in one **Outfit** from one Store. The **Stylist** (AI) picks a coherent Outfit and never repeats one until all are used.
+- [x] The hero image is the **Mirror**: placeholder model, then the Base Photo, then the current Look.
+- [x] **Base Photo** check: blocks fatal problems, warns on the rest. A photo that appears under 18 is not blocked, but never receives swimwear.
+- [x] Every Look is **kept automatically**; Looks history shows the Store used.
+- [x] **One screen.** The sheet switches Stores · Favorites · Looks. Desktop at 1024px and up has the Mirror on the left and a panel on the right.
+- [x] **Google sign-in plus Invite List**, with email magic link later. Supabase for the database, auth and storage (ADR 0002).
+- [x] A Store must have a real **Website**. No rating or review filter. Link-in-bio pages are followed once.
+- [x] Catalogs **load once** via script and are rerun by hand. Cap of 60 entries.
+- [x] Row content: photo, name, Area, distance, two **Vibe Tags**, heart, randomize.
+- [x] Order: Try-on Ready Stores first, then distance (if location is allowed), else Area and name.
+- [x] Each AI job's model is configurable. Look making goes through a **try-on provider adapter**, the gateway first (ADR 0003). Roles are **Admin** and User; Admins get Model settings.
+- [x] Failure handling: retry the same Outfit, then a new one, then "The mirror fogged up." Failures don't count toward the daily limit (30 Looks a day for Users, no limit for Admins).
+- [x] Name **"the fitting room"**, lowercase. Voice: quiet editorial.
+- [x] Owner research shortlist for the Look maker: Genlook, Google Vertex Virtual Try-On, Gemini 3.1 Flash Image, Nano Banana 2.1 (`docs/reference/model-shortlist-pricing.png`).
+
+### 2.2 Infrastructure
+
+- [x] Next.js 16.4 (App Router, Turbopack), React 19.3, TypeScript, Tailwind v4, Motion 14, AI SDK 7, Zod 4, supabase-js 2 + @supabase/ssr. Node 22 (`.nvmrc`). `cacheComponents` is off because every page is per-User.
+- [x] Vercel project created and linked; GitHub repo connected.
+- [x] Supabase provisioned through the Marketplace (free plan, Singapore); env vars pulled.
+- [x] Migration `supabase/migrations/20261109074141_init.sql`:
+  - tables `invites`, `profiles`, `stores`, `catalog_entries`, `favorites`, `looks` (every attempt is a row; `status` is ok, refused or failed)
+  - RLS on every table
+  - explicit grants; anon gets nothing
+  - storage buckets `catalog` (public) and `private` (per-User folder policies)
+- [x] Supabase advisors: no issues. Types generated in `lib/database.types.ts`.
+- [x] Database is empty and clean after testing: 0 stores, entries, Looks, profiles, favorites and invites; empty buckets.
+
+### 2.3 Code (see the map in `CLAUDE.md`)
+
+- [x] `lib/domain.ts`: Areas, categories, limits, view types, `allOutfits` and `outfitKey` (Outfit rules), `startOfBaliDay`, `distanceKm`.
+- [x] `lib/ai/models.ts`: model per job. An Admin's saved choice beats the `MODEL_<JOB>` env var, which beats the default. Defaults: Look maker `google/gemini-nano-banana-2.1`; Stylist, Photo check, Catalog check, Store check and Store summary `anthropic/claude-haiku-5.5`.
+- [x] `lib/ai/jobs.ts`: `checkBasePhoto`, `pickOutfit` (Stylist), `checkCatalogImage`, `checkStore`, `summarizeStore`, all structured output through the gateway.
+- [x] `lib/ai/try-on.ts`: `TryOnProvider` interface plus the gateway provider (Gemini image models through `generateText` files). The Look prompt keeps face, body and background, with no slimming. `RefusedError`. Cost comes from `providerMetadata.gateway.cost`.
+- [x] `app/api/looks/route.ts`:
+  - daily limit (Bali day) and swimwear filter for under-18 photos
+  - skips entries a model refused twice; skips Outfit Shots for providers that can't use them
+  - Stylist pick, then retries (same Outfit, then a new one)
+  - logs every attempt; `after()` lets the Look finish if the User leaves
+- [x] `app/api/base-photo/route.ts`: strict path check (`<uid>/base-<digits>.jpg`), photo check, then block (and delete) or save, with the under-18 flag.
+- [x] `app/auth/callback/route.ts`: Google OAuth callback. Enforces the Invite List (otherwise signs out and deletes the auth user), then upserts the profile with its role.
+- [x] `app/actions.ts`: sign in and out, toggle Favorite, delete a Look (with its file), save model setting (Admins only).
+- [x] `proxy.ts`: Supabase session refresh, and redirects signed-out visitors to `/sign-in`.
+- [x] UI:
+  - `app/sign-in/page.tsx`
+  - `components/fitting-room.tsx` (shell, header, Area picker, Tabs, empty states, try-on flow)
+  - `mirror.tsx` (Mirror plus caption states: idle, making, look, fogged, limit)
+  - `sheet.tsx` (spring sheet with peek, half and full; desktop panel)
+  - `store-list.tsx` (rows, heart pop, busy hanger)
+  - `looks-grid.tsx` (tiles with Store, date, loading sweep and failed fallback; Store filter chips)
+  - `photo-frame.tsx` (`PhotoFrame`, `Sweep`)
+  - `base-photo-flow.tsx` (choose, camera with 5 s timer and croquis guide, library, check results)
+  - `account-menu.tsx` (Retake photo, Model settings, Sign out)
+  - `look-viewer.tsx` (full screen, pieces with product links, save or share, two-tap delete)
+  - `icons.tsx`
+- [x] Assets: `public/mirror-placeholder.webp`, a generated placeholder model with its provenance in `.webp.json`; `public/icon.svg`; `app/manifest.ts`.
+- [x] `scripts/load-stores.ts` (`npm run load:stores`):
+  - Places Text Search per Area; Website rule with link-in-bio resolution
+  - Catalog from Shopify `products.json`, the WooCommerce Store API, or sitemap plus JSON-LD; up to 10 Maps photos
+  - AI Catalog check per image, Store check, Store summary
+  - uploads to `catalog`; replaces a Store's Catalog on rerun; deletes a dropped Store
+  - flags `--area`, `--place`, `--dry-run`, `--help`
+  - **never run against Google** (no key yet)
+- [x] `CLAUDE.md`, `README.md`, `PRODUCT.md`, design brief, spec, ADRs.
+
+### 2.4 Verified
+
+- [x] `tsc`, `eslint` and `next build` all pass; the Impeccable detector finds nothing.
+- [x] End-to-end on the dev server with a temporary test account (since deleted): photo upload, photo check, Stylist, Nano Banana 2.1 Look (about 21 s and $0.034 to $0.042 each), saved Look, history, viewer.
+- [x] Impeccable finish review: verdict **ship** after two fix rounds. One fix (Looks drawn frameless on the paper) was later **reverted on purpose**: a white linen shirt test showed blending turns white garments paper-coloured and tints skin. Looks now show true to colour in the photo card.
+- [x] Security review findings: Base Photo path traversal fixed. The daily-limit race (TOCTOU) is acknowledged; see Outstanding.
+
+---
+
+## 3. Outstanding
+
+Ordered roughly by what unblocks real use. Each item names its files and how to know it's done.
+
+### A. Owner setup (needs the owners; blocks real use)
+
+- [ ] **A1. Google sign-in for Supabase.**
+  1. Google Cloud Console: set up the OAuth consent screen (External, Testing; add both owners and the beta testers as test users).
+  2. Create an OAuth client ID (Web). Authorized redirect URI: `https://pvnowyixkadykcixoxws.supabase.co/auth/v1/callback`.
+  3. Supabase dashboard: Authentication, then Sign In / Providers, then Google. Enable it and paste the client ID and secret.
+
+  Done when "Continue with Google" lands on `/auth/callback` without an error.
+- [ ] **A2. Supabase auth URLs.** Under Authentication, then URL Configuration:
+  - Site URL: the production domain.
+  - Redirect URLs: `http://localhost:3000/**`, `https://*-ivan-kyu.vercel.app/**`, and the production domain plus `/**`.
+
+  Alternative: set `site_url` and `additional_redirect_urls` in `supabase/config.toml` and push with the CLI, but only with the owners' consent, since it changes the hosted project.
+- [ ] **A3. Invite the owners and testers.**
+  - `insert into invites (email, role) values ('<owner1>@gmail.com','admin'), ('<owner2>@gmail.com','admin');`
+  - Testers get `'user'`.
+  - Use the email of the Google account they sign in with.
+- [ ] **A4. Google Maps key.**
+  1. Enable **Places API (New)** (billing is required; there's a monthly free credit).
+  2. Create an API key restricted to that API.
+  3. Add `GOOGLE_MAPS_API_KEY` to `.env.local`. Add it to Vercel env only if the loader ever runs there.
+- [ ] **A5. Supabase plan.** The free plan pauses after about a week idle, which breaks sign-in until someone resumes it. Decide whether to upgrade before beta testers join.
+- [ ] **A6. AI Gateway budget.** Set a spend limit or alert in the Vercel dashboard (AI Gateway). Each Look costs about $0.03 to $0.05; a loader run makes one AI check per candidate image.
+
+### B. First real run
+
+- [ ] **B1. Load real Stores.**
+  1. `npm run load:stores -- --area seseh --dry-run`: check the log lines and kept counts. A dry run still makes AI calls.
+  2. Without `--dry-run` for Seseh, then Pererenan, then Canggu.
+  3. Review in the app: Vibe Tags, thumbnails, muted versus ready Stores.
+  4. Tune `checkCatalogImage` instructions in `lib/ai/jobs.ts` if bad images get through. Tune the queries in `scripts/load-stores.ts` if boutiques are missing.
+- [ ] **B2. Push and deploy.**
+  1. Push `build/v1`.
+  2. Check the Vercel preview: the build passes, Supabase env is set for Preview, and the AI Gateway works through OIDC on Vercel.
+  3. Open a PR to `main`, merge, and confirm the production deploy.
+  4. Set the production domain (A2).
+- [ ] **B3. Real-device QA:**
+  - iOS Safari and Android Chrome: sheet drag and snap, backdrop blur performance (use a solid sheet as fallback if Android stutters), camera capture with the 5 s timer, front and back camera, safe areas, the installed home-screen app
+  - desktop at 1280 to 1600 wide
+- [ ] **B4. Model bake-off.**
+  1. Admins switch the Look maker in Model settings: `google/gemini-nano-banana-2.1`, `google/gemini-3.1-flash-image`, `google/gemini-3-pro-image`.
+  2. Score Looks on: same person, same body, true to the garment, realistic, swimwear.
+  3. The `looks` table records model, duration and cost per Look:
+     `select model, count(*), avg(duration_ms), avg(cost_usd) from looks where status='ok' group by model;`
+  4. Pick the default in `lib/ai/models.ts`.
+- [ ] **B5. Swimwear decision.** If the chosen model refuses or distorts swimwear, drop it:
+  - remove `swimwear` from `GARMENT_CATEGORIES` and `SOLO_CATEGORIES`
+  - have `checkCatalogImage` reject it
+  - record the decision in `docs/spec-v1.md`
+
+  Refusal counts per model: `select model, status, count(*) from looks group by 1,2;`
+
+### C. Gaps against the spec (build next)
+
+- [ ] **C1. "Delete all my data"** (spec: Accounts; currently missing).
+  - Account menu item with a two-tap confirm.
+  - A server action that deletes the User's `private/<uid>/` files, Looks, favorites and profile, then the auth user (admin client), then signs out.
+- [ ] **C2. Old Base Photos pile up.** `/api/base-photo` saves the new path but never deletes the previous file. Delete the old `base_photo_path` file after a successful replace.
+- [ ] **C3. More try-on providers** (ADR 0003), one file each, only when the owners want to test one:
+  - Genlook API
+  - Google Vertex Virtual Try-On
+  - fal.ai (e.g. FASHN, Kling Kolors)
+
+  Each needs an API key in env, a branch in `providerFor` (model id prefix such as `genlook/...`), and chaining for engines that take one garment per call: apply the top, then the bottom, adding up `costUsd`. Set `supportsOutfitShots: false` where needed.
+- [ ] **C4. "Make this the default for all Users"** in Model settings (open decision in the spec). Today an Admin's choice applies to their own account only; Users get the defaults in code or env.
+- [ ] **C5. Daily limit race.** Concurrent requests can pass the count check together. The UI already blocks double taps. If it matters, reserve a slot atomically: a `pending` row plus a count check in one SQL function.
+- [ ] **C6. Signed URLs expire after 1 h.** Long sessions show the failed-tile fallback. Re-sign on error (a small server action), or extend the TTL.
+- [ ] **C7. PWA polish.** The iOS home-screen icon needs a 180x180 PNG (`apple-icon.png`); SVG is ignored. Add maskable PNG icons to `app/manifest.ts`.
+- [ ] **C8. Accessibility hardening:**
+  - focus trap and return focus for `BasePhotoFlow`, `LookViewer` and `AccountMenu`
+  - Escape to close in the photo flow and the account menu
+  - check contrast of small mono text against WCAG AA in sunlight
+- [ ] **C9. Loader housekeeping:**
+  - a dropped Store's files stay in the `catalog` bucket
+  - Maps photo candidates carry the API key in their URL (never stored, but keep it out of logs)
+  - consider `--refresh <placeId>`
+- [ ] **C10. Tests.** None automated yet. Lean start:
+  - unit tests for `allOutfits` / `outfitKey` / `startOfBaliDay` (`lib/domain.ts`)
+  - one Playwright smoke test for sign-in redirect, the empty state, and opening the photo flow
+
+### D. Later, or only if this goes public
+
+- [ ] **D1.** Email magic link sign-in (ADR 0002).
+- [ ] **D2.** Licensing, store permissions and Google Maps terms (ADR 0001). Store partnerships would solve both the Catalog and the legal side.
+- [ ] **D3.** Product analytics and error monitoring (none today).
+- [ ] **D4.** Figure-on-paper for Looks (the reference's look) would need real person segmentation (a background-removal model) to keep white garments intact. Revisit only with a segmentation model.
+- [ ] **D5.** Local-only warning: Next.js picks up a stray `~/package-lock.json`. Remove that file, or set `turbopack.root`.
+
+---
+
+## 4. How to run a fresh session
+
+1. Read `CLAUDE.md`, then this file, then the last 20 lines of `PROJECT_MEMORY.md`.
+2. `nvm use` (Node 22), `npm install`, `vercel env pull .env.local --yes` (refreshes the OIDC token).
+3. Work on `build/v1` or a new branch from it.
+4. Verify with `npx tsc --noEmit && npx eslint . && npm run build`. For UI work, use the `impeccable` skill and look at the rendered page at 390x844 and 1440x900.
+5. Tick the item here and append one line per change to `PROJECT_MEMORY.md`.

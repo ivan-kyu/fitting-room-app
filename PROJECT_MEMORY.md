@@ -1,0 +1,18 @@
+# Project memory
+
+Append-only log: one line per change, newest at the bottom. Format: `YYYY-MM-DD · area · what changed (commit)`.
+
+- 2026-11-09 · planning · Grilling session: PoC scope, glossary in CONTEXT.md, spec in docs/spec-v1.md, ADR 0001 (ignore licensing for the PoC).
+- 2026-11-09 · decision · Supabase for database, auth and storage (ADR 0002); Look maker behind a try-on provider adapter, other AI jobs through the AI Gateway (ADR 0003).
+- 2026-11-09 · design · PRODUCT.md and docs/design-brief.md; owner-pinned reference world; direction contract in .impeccable/surfaces/app-page-tsx.md.
+- 2026-11-09 · infra · Next.js 16 app scaffolded on Node 22; Vercel project ivan-kyu/changing-room-app linked; Supabase fitting-room-db (free, Singapore) provisioned via Marketplace.
+- 2026-11-09 · db · Initial migration: invites, profiles, stores, catalog_entries, favorites, looks with RLS; buckets catalog (public) and private (per-User). Advisors clean.
+- 2026-11-09 · app · One-screen UI (Mirror, spring sheet, Stores/Favorites/Looks), Base Photo flow, Look viewer, Admin Model settings, sign-in with Invite List (ec144f8).
+- 2026-11-09 · ai · Per-job model config; defaults Nano Banana 2.1 for Looks, Claude Haiku 5.5 for checks and Stylist (ec144f8).
+- 2026-11-09 · loader · scripts/load-stores.ts for Google Places discovery and Catalog loading; README (9458acc).
+- 2026-11-09 · fix · PhotoFrame fits frames to the image; Base Photo path check hardened; Look cost read from gateway metadata (8dfeee5).
+- 2026-11-09 · review · Impeccable finish review: Looks tiles show Store and date with loading and failed states; Model settings chevron; seed recorded (f7f2e01, ec8fcaf).
+- 2026-11-09 · revert · Looks back in the true-colour photo card; frameless-on-paper tinted skin and white garments; lib/image.ts removed (9ccd4ca).
+- 2026-11-09 · cleanup · Demo stores, test account, its files and invite deleted; database empty.
+- 2026-11-09 · design · DESIGN.md and .impeccable/design.json recorded from the shipped build (True Colour Rule for Looks).
+- 2026-11-09 · docs · PLAN.md (done and outstanding) and this log added; CLAUDE.md points to both.

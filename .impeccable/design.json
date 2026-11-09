@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-09T00:00:00Z",
+  "title": "Design System: the fitting room",
+  "extensions": {
+    "colorMeta": {
+      "ink": { "role": "primary", "displayName": "Espresso Ink", "canonical": "#33190f", "tonalRamp": ["#1c0d07", "#33190f", "#4f2d20", "#6b4a3c", "#8c6d60", "#ad9286", "#cfb9ae", "#ede0d8"] },
+      "ink-soft": { "role": "neutral", "displayName": "Faded Ink", "canonical": "#6b4a3c", "tonalRamp": ["#2a1a13", "#453026", "#5a3e31", "#6b4a3c", "#87695c", "#a58a7e", "#c7b1a7", "#e8dbd4"] },
+      "paper": { "role": "neutral", "displayName": "Blush Paper", "canonical": "#f1e5db", "tonalRamp": ["#3a2c23", "#5e4b3f", "#857062", "#ab9686", "#cbb9ab", "#e2d3c7", "#f1e5db", "#faf4ef"] },
+      "paper-2": { "role": "neutral", "displayName": "Lighter Paper", "canonical": "#f6ebe3", "tonalRamp": ["#3d2f27", "#614f44", "#887467", "#ae9b8d", "#cfbfb2", "#e6d9ce", "#f6ebe3", "#fcf7f3"] },
+      "rule": { "role": "neutral", "displayName": "Hairline", "canonical": "rgb(51 25 15 / 0.16)" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The one headline, Find your kind of store., on the Mirror and sign-in." },
+      "headline": { "displayName": "Headline", "purpose": "Wordmark, Mirror captions, dialog titles, Look viewer Store name." },
+      "title": { "displayName": "Title", "purpose": "Store names in list rows." },
+      "body": { "displayName": "Body", "purpose": "Mono facts and explanatory copy; button labels bold." },
+      "label": { "displayName": "Label", "purpose": "Vibe Tags, chips, notes and dates in faded ink." }
+    },
+    "shadows": [
+      { "name": "sheet", "value": "0 -1px 0 rgb(255 255 255 / 0.7) inset, 0 -18px 48px -12px rgb(51 25 15 / 0.22)", "purpose": "Mobile sheet only: bright top lip and soft upward shadow onto the Mirror." },
+      { "name": "float", "value": "0 10px 30px -8px rgb(51 25 15 / 0.28), 0 2px 6px rgb(51 25 15 / 0.08)", "purpose": "Photo frames, account menu, filled ink buttons, floating close button." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Button press, Look reveal, Sweep." },
+      { "name": "sweep", "value": "2.4s ease-out-expo infinite", "purpose": "Light band over a photo while a Look is made or a tile loads." },
+      { "name": "sheet-spring", "value": "spring stiffness 380, damping 28, mass 1", "purpose": "Sheet snapping between peek, half and full." },
+      { "name": "look-reveal", "value": "1.1s ease-out-expo, blur 14px to 0, opacity 0 to 1", "purpose": "A Look resolving in the Mirror." }
+    ],
+    "breakpoints": [
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Filled ink pill for the one main action on a surface.",
+      "html": "<button class=\"ds-btn-primary\">Continue with Google</button>",
+      "css": ".ds-btn-primary { height: 52px; padding: 0 32px; border: none; border-radius: 9999px; background: #33190f; color: #f1e5db; font: 700 15px 'Courier Prime', ui-monospace, monospace; box-shadow: 0 10px 30px -8px rgb(51 25 15 / 0.28), 0 2px 6px rgb(51 25 15 / 0.08); transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid #33190f; outline-offset: 3px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined pill for the second choice (Delete, choose from library).",
+      "html": "<button class=\"ds-btn-secondary\">Delete</button>",
+      "css": ".ds-btn-secondary { height: 52px; padding: 0 32px; border: 1px solid rgb(51 25 15 / 0.3); border-radius: 9999px; background: transparent; color: #33190f; font: 400 15px 'Courier Prime', ui-monospace, monospace; cursor: pointer; transition: border-color 150ms; } .ds-btn-secondary:hover { border-color: #33190f; } .ds-btn-secondary:active { transform: scale(0.98); } .ds-btn-secondary:focus-visible { outline: 2px solid #33190f; outline-offset: 3px; }"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "refersTo": "tabs",
+      "description": "Segmented pill switch for Stores, Favorites and Looks.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" aria-selected=\"true\">Stores</button><button class=\"ds-tab\">Favorites 3</button><button class=\"ds-tab\">Looks 12</button></div>",
+      "css": ".ds-tabs { display: grid; grid-template-columns: repeat(3, 1fr); padding: 4px; border-radius: 9999px; background: rgb(51 25 15 / 0.06); width: 340px; } .ds-tab { height: 36px; border: none; border-radius: 9999px; background: transparent; color: #33190f; font: 400 13px 'Courier Prime', ui-monospace, monospace; cursor: pointer; } .ds-tab[aria-selected=true] { background: #f1e5db; font-weight: 700; box-shadow: 0 1px 3px rgb(51 25 15 / 0.14); } .ds-tab:focus-visible { outline: 2px solid #33190f; outline-offset: 3px; }"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Store filter over the Looks grid; selected fills with ink.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"true\">All</button> <button class=\"ds-chip\">Lily Jean</button>",
+      "css": ".ds-chip { padding: 6px 14px; border: 1px solid rgb(51 25 15 / 0.16); border-radius: 9999px; background: transparent; color: #33190f; font: 400 12.5px 'Courier Prime', ui-monospace, monospace; cursor: pointer; transition: background 150ms, color 150ms; } .ds-chip[aria-pressed=true] { background: #33190f; border-color: #33190f; color: #f1e5db; } .ds-chip:focus-visible { outline: 2px solid #33190f; outline-offset: 3px; }"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text field with hairline outline that turns ink on focus.",
+      "html": "<input class=\"ds-input\" placeholder=\"default model\" />",
+      "css": ".ds-input { height: 44px; width: 280px; padding: 0 12px; border: 1px solid rgb(51 25 15 / 0.16); border-radius: 12px; background: #f1e5db; color: #33190f; font: 400 13px 'Courier Prime', ui-monospace, monospace; } .ds-input::placeholder { color: rgb(107 74 60 / 0.7); } .ds-input:focus { border-color: #33190f; outline: none; }"
+    },
+    {
+      "name": "Store Row",
+      "kind": "custom",
+      "description": "List row: 3:2 photo, serif name, mono Area and Vibe Tags, heart at right thumb reach.",
+      "html": "<div class=\"ds-row\"><div class=\"ds-row-photo\"></div><div><h3 class=\"ds-row-name\">Lily Jean</h3><p class=\"ds-row-fact\">Canggu · 1.2 km</p><p class=\"ds-row-tags\">linen • resort • neutral</p></div><button class=\"ds-icon-btn\" aria-label=\"Favorite\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 20.3S3.5 15.2 3.5 9.1A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8.5 2.5c0 6.1-8.5 11.2-8.5 11.2Z\"/></svg></button></div>",
+      "css": ".ds-row { display: grid; grid-template-columns: 110px 1fr auto; align-items: center; gap: 0 14px; padding: 14px 0; border-bottom: 1px solid rgb(51 25 15 / 0.16); width: 380px; color: #33190f; font-family: 'Courier Prime', ui-monospace, monospace; } .ds-row-photo { aspect-ratio: 3/2; border-radius: 10px; background: #f1e5db; } .ds-row-name { margin: 0; font: 400 1.75rem/1.02 'Instrument Serif', 'Times New Roman', serif; letter-spacing: -0.02em; } .ds-row-fact { margin: 4px 0 0; font-size: 14px; } .ds-row-tags { margin: 4px 0 0; font-size: 12.5px; color: #6b4a3c; } .ds-icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border: none; border-radius: 9999px; background: transparent; color: #33190f; cursor: pointer; transition: background 150ms; } .ds-icon-btn:hover { background: rgb(51 25 15 / 0.05); } .ds-icon-btn:focus-visible { outline: 2px solid #33190f; outline-offset: 3px; }"
+    },
+    {
+      "name": "Photo Frame with Sweep",
+      "kind": "card",
+      "refersTo": "photo-frame",
+      "description": "Rounded, float-shadowed card that holds a Base Photo or Look true to colour; the Sweep runs while a Look is made.",
+      "html": "<div class=\"ds-frame\"><span class=\"ds-sweep\"></span></div>",
+      "css": ".ds-frame { position: relative; width: 180px; aspect-ratio: 9/16; overflow: hidden; border-radius: 14px; background: #f6ebe3; box-shadow: 0 10px 30px -8px rgb(51 25 15 / 0.28), 0 2px 6px rgb(51 25 15 / 0.08); } .ds-sweep { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgb(255 250 244 / 0.55) 50%, transparent 65%); background-size: 250% 100%; animation: ds-sweep 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite; } @keyframes ds-sweep { from { background-position: 160% 0; } to { background-position: -60% 0; } } @media (prefers-reduced-motion: reduce) { .ds-sweep { animation: none; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Mirror on Blush Paper",
+    "overview": "The screen is a mirror, not a directory. One full-height figure stands centred on warm blush paper with a faint grain, and everything else (the store list, favourites, looks) lives in a translucent paper sheet that slides up beneath it. The figure resizes with the sheet; when a Look is being made, a slow light sweep passes over it and the Look resolves in place.\n\nTwo voices carry all text: a condensed high-contrast serif for names and headlines, and a typewriter mono for facts. Colour is almost monochrome, espresso ink on blush paper, so the clothes in the photographs are the only saturated thing on screen. Light theme only. The world is owner-pinned from `docs/reference/mobile-reference.jpeg`.",
+    "keyCharacteristics": [
+      "Blush paper ground with an SVG noise grain; espresso ink for text, rules, icons and the primary action.",
+      "Serif for what things are called, mono for what is true about them.",
+      "One translucent sheet with a real shadow; one floating shadow for photos and ink buttons.",
+      "Round, thumb-sized controls; line icons at one stroke weight.",
+      "Photographs are the only colour."
+    ],
+    "rules": [
+      { "name": "The Clothes Are the Colour Rule", "body": "No hue enters the UI beyond ink and paper. Store photos and Looks carry all the colour; chrome never competes with them.", "section": "colors" },
+      { "name": "The Ink Wash Rule", "body": "Tints are ink at low alpha, never a new grey: hover wash `ink/5`, tab track `ink/6%`, dashed body guide `ink/35`, outlines `ink/30` resting and full ink on hover.", "section": "colors" },
+      { "name": "The Name and Fact Rule", "body": "Anything that is a name (wordmark, Store, headline, menu item) is serif. Anything that is a fact (Area, distance, tags, counts, dates, instructions) is mono. Never set facts in the serif or names in the mono.", "section": "typography" },
+      { "name": "The Tight Serif Rule", "body": "Serif always runs at line-height 1 or less with negative tracking (-0.02em, -0.03em at display size).", "section": "typography" },
+      { "name": "The Warm Shadow Rule", "body": "Shadows are always ink-tinted (`rgb(51 25 15 / a)`), never neutral black.", "section": "elevation" },
+      { "name": "The True Colour Rule", "body": "A Base Photo or Look is always shown true to colour inside the photo frame card (14px radius, float shadow, `paper-2` behind). Only the static placeholder model is blended onto the paper with `mix-blend-multiply`. Blending a Look onto the blush paper tints skin and turns white garments paper-coloured, so it was reverted.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep every surface on `paper` or `paper-2`; use ink at low alpha for any tint.",
+      "Do set names in Instrument Serif and facts in Courier Prime.",
+      "Do show every Base Photo and Look inside the photo frame card, true to colour.",
+      "Do keep tap targets at 44px or more and the main actions at the right thumb edge.",
+      "Do use the expo ease and springs for motion, and honour reduced motion (the app wraps in `MotionConfig reducedMotion=\"user\"` and the stylesheet clamps animation duration)."
+    ],
+    "donts": [
+      "Don't add a dark theme or any hue beyond ink and paper.",
+      "Don't blend a Look or Base Photo onto the paper; only the placeholder model uses multiply.",
+      "Don't use neutral black shadows or more shadows than sheet and float.",
+      "Don't replace the Mirror with a product grid or a map with pins.",
+      "Don't mix icon families or stroke weights; new icons join the 24px, 1.5-stroke set in `components/icons.tsx`."
+    ]
+  }
+}

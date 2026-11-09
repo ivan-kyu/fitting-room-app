@@ -97,7 +97,7 @@ Each job's model is configuration with a code default in `lib/ai/models.ts` (ove
 ## Architecture principles (owner directive: simple, DRY, lean)
 
 - **One Next.js app.** No monorepo, no separate backend service, no microservices.
-- **No extra infrastructure.** No queues, workflow engines, Redis or cron. A Look is made inside one server request and saved before it returns; `waitUntil` lets it finish if the User leaves. The daily limit is a count of today's Looks in Postgres.
+- **No extra infrastructure.** No queues, workflow engines, Redis or cron. A Look is made inside one server request and saved before it returns; `after()` lets it finish if the User leaves. The daily limit is a count of today's Looks in Postgres.
 - **No ORM.** supabase-js with generated types; row-level security does the authorisation.
 - **No client state library.** Server components and server actions; local React state only where interaction needs it.
 - **One AI module.** A single map of job to model id (code defaults, then the Admin's saved choice). The try-on adapter is one small interface; v1 ships only the AI Gateway implementation, and each further provider (fal.ai, Google Cloud, Genlook) is one file added when the owners actually want to test it.

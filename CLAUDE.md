@@ -4,6 +4,8 @@
 
 Non-commercial PoC: find womenswear boutiques in Canggu, Pererenan and Seseh (Bali) and see yourself in their clothes via AI try-on. Users: the two owners (Admins) plus a few invited testers.
 
+**Start here:** `PLAN.md` (what's done, what's outstanding, how to run a session). After every change, tick `PLAN.md` and append one line to `PROJECT_MEMORY.md`.
+
 Read before changing behaviour: `CONTEXT.md` (glossary: use its words in code and copy), `PRODUCT.md`, `docs/spec-v1.md`, `docs/adr/`. Design: `docs/design-brief.md` and `.impeccable/surfaces/app-page-tsx.md`; use the `impeccable` skill for UI work.
 
 ## Rules
