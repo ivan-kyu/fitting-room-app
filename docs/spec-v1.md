@@ -58,13 +58,13 @@ A non-commercial proof of concept for two Admins and a few invited Users. Proves
 
 ## Accounts
 
-- **Supabase Auth, Google sign-in only**, gated by the Invite List through the "before user created" hook ([ADR 0002](./adr/0002-supabase-for-db-auth-storage.md)). Email magic link is the planned upgrade if the project goes public.
+- **Supabase Auth, Google sign-in only**, gated by the Invite List in the OAuth callback ([ADR 0002](./adr/0002-supabase-for-db-auth-storage.md)). Email magic link is the planned upgrade if the project goes public.
 - **Admin:** the two owners. Model settings, unlimited Looks.
 - **Every User can** delete any Look, replace their Base Photo, and delete all their data.
 
 ## AI
 
-Each job's model is configuration with a code default (overridable by environment variable). Admins change it in Model settings, effective immediately for their own account; other Users get the configured defaults. ([ADR 0003](./adr/0003-try-on-provider-adapter.md))
+Each job's model is configuration with a code default in `lib/ai/models.ts` (overridable by a `MODEL_<JOB>` environment variable). Defaults: Look maker `google/gemini-nano-banana-2.1`; every other job `anthropic/claude-haiku-5.5`. Admins change it in Model settings, effective immediately for their own account; other Users get the configured defaults. ([ADR 0003](./adr/0003-try-on-provider-adapter.md))
 
 | Job | Input | Output | Goes through |
 |---|---|---|---|
@@ -107,7 +107,7 @@ Each job's model is configuration with a code default (overridable by environmen
 
 ## To confirm while building
 
-- Exact model IDs: "Nano Banana 2" is Google's nickname for Gemini 3.1 Flash Image; "Nano Banana 2.1" may be a newer release or the Flash Lite variant.
+- Model IDs confirmed on the gateway: `google/gemini-nano-banana-2.1` and `google/gemini-3.1-flash-image` are separate models.
 - Genlook and Vertex Virtual Try-On input limits: garments per call, whether Outfit Shots work, swimwear behaviour.
 - Supabase free projects pause when idle; decide whether to upgrade before beta Users join.
 - Which tool does the generic Website crawl.
