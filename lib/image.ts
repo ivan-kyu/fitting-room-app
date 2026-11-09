@@ -29,8 +29,14 @@ export async function whitenBackdrop(input: Uint8Array): Promise<{ bytes: Uint8A
       queue[tail++] = p;
     }
   };
-  for (let x = 0; x < w; x++) push(x), push((h - 1) * w + x);
-  for (let y = 0; y < h; y++) push(y * w), push(y * w + w - 1);
+  for (let x = 0; x < w; x++) {
+    push(x);
+    push((h - 1) * w + x);
+  }
+  for (let y = 0; y < h; y++) {
+    push(y * w);
+    push(y * w + w - 1);
+  }
   while (head < tail) {
     const p = queue[head++];
     const x = p % w;
