@@ -21,6 +21,6 @@ STORY: She sees herself (or the placeholder model) standing in the Mirror, under
 
 FIRST VIEWPORT: Mobile 390x844: header row (wordmark left, pin + Area, round Base Photo button) over a hairline; the Mirror figure centred and full-height in the space above the sheet; headline "Find your kind of store." under the figure; the sheet at half height with handle, Stores / Favorites / Looks switch and the first two Store rows (photo, name, pin + Area, two mono tags, heart and randomize at right thumb reach).
 
-FORM: Owner-pinned reference world, no roll (position 1 of 1). Signature move: the Mirror resizes with the sheet and resolves each Look in place with a slow light sweep. seed: none (unavailable)
+FORM: Owner-pinned reference world, no roll (position 1 of 1). Signature move: the Mirror resizes with the sheet and resolves each Look in place with a slow light sweep. seed:70b7ae00ec80a466 (roll recorded; the owner-pinned world beats it)
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

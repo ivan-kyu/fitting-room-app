@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { useState, useTransition } from "react";
 import { saveModel, signOut } from "@/app/actions";
 import { AI_JOB_IDS, AI_JOBS, type AiJob } from "@/lib/ai/models";
+import { ChevronDownIcon } from "./icons";
 
 export type Me = { id: string; email: string; isAdmin: boolean; basePhotoUrl: string | null; modelSettings: Record<string, string> };
 
@@ -76,15 +77,18 @@ function ModelSettings({ saved, onBack }: { saved: Record<string, string>; onBac
         {AI_JOB_IDS.map((job) => (
           <label key={job} className="block">
             <span className="font-display text-[19px]">{AI_JOBS[job].label}</span>
-            <input
-              list={`models-${job}`}
-              value={values[job] ?? ""}
-              placeholder={AI_JOBS[job].default}
-              onChange={(e) => setValues({ ...values, [job]: e.target.value })}
-              onBlur={(e) => commit(job, e.target.value.trim())}
-              spellCheck={false}
-              className="mt-1 block h-11 w-full rounded-xl border border-rule bg-paper px-3 text-[13px] placeholder:text-ink-soft/70 focus:border-ink focus:outline-none"
-            />
+            <span className="relative mt-1 block">
+              <input
+                list={`models-${job}`}
+                value={values[job] ?? ""}
+                placeholder={AI_JOBS[job].default}
+                onChange={(e) => setValues({ ...values, [job]: e.target.value })}
+                onBlur={(e) => commit(job, e.target.value.trim())}
+                spellCheck={false}
+                className="block h-11 w-full rounded-xl border border-rule bg-paper pl-3 pr-9 text-[13px] placeholder:text-ink-soft/70 focus:border-ink focus:outline-none [&::-webkit-calendar-picker-indicator]:opacity-0"
+              />
+              <ChevronDownIcon size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-soft" />
+            </span>
             <datalist id={`models-${job}`}>
               {AI_JOBS[job].suggestions.map((m) => (
                 <option key={m} value={m} />

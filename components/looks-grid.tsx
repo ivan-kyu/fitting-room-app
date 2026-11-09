@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { LookView, StoreView } from "@/lib/domain";
+import { Sweep } from "./photo-frame";
 
 export function LooksGrid({
   looks,
@@ -39,21 +40,42 @@ export function LooksGrid({
           ))}
         </div>
       )}
-      <ul className="grid grid-cols-3 gap-2">
+      <ul className="grid grid-cols-3 gap-x-2 gap-y-4">
         {shown.map((look) => (
           <li key={look.id}>
-            <button
-              type="button"
-              onClick={() => onPick(look)}
-              aria-label={`Look from ${stores.get(look.storeId)?.name ?? "a store"}`}
-              className={`block aspect-[3/4] w-full overflow-hidden rounded-[10px] bg-paper ring-offset-2 ring-offset-paper-2 ${activeLookId === look.id ? "ring-2 ring-ink" : ""}`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-              <img src={look.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
-            </button>
+            <LookTile look={look} storeName={stores.get(look.storeId)?.name ?? "A store"} active={activeLookId === look.id} onPick={() => onPick(look)} />
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+function LookTile({ look, storeName, active, onPick }: { look: LookView; storeName: string; active: boolean; onPick: () => void }) {
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const date = new Date(look.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return (
+    <button type="button" onClick={onPick} aria-label={`Look from ${storeName}, ${date}`} className="block w-full text-left">
+      <span
+        className={`relative block aspect-[3/4] overflow-hidden rounded-[10px] bg-paper ring-offset-2 ring-offset-paper-2 ${active ? "ring-2 ring-ink" : ""}`}
+      >
+        {state === "failed" ? (
+          <span className="grid h-full place-items-center px-2 text-center font-display text-[18px] leading-tight text-ink-soft">{storeName}</span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
+          <img
+            src={look.imageUrl}
+            alt=""
+            loading="lazy"
+            onLoad={() => setState("ready")}
+            onError={() => setState("failed")}
+            className="h-full w-full object-cover object-top mix-blend-multiply"
+          />
+        )}
+        {state === "loading" && <Sweep />}
+      </span>
+      <span className="mt-1.5 block truncate font-display text-[17px] leading-tight">{storeName}</span>
+      <span className="block text-[11.5px] text-ink-soft">{date}</span>
+    </button>
   );
 }

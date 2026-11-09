@@ -6,7 +6,6 @@ import { deleteLook } from "@/app/actions";
 import { areaName, type CatalogEntry, type LookView, type StoreView } from "@/lib/domain";
 import { createClient } from "@/lib/supabase/browser";
 import { ArrowOutIcon, CloseIcon, ShareIcon, TrashIcon } from "./icons";
-import { PhotoFrame } from "./photo-frame";
 
 type Piece = Pick<CatalogEntry, "id" | "image_url" | "product_url" | "description">;
 
@@ -57,7 +56,8 @@ export function LookViewer({ look, store, onClose, onDeleted }: { look: LookView
       className="fixed inset-0 z-50 flex flex-col bg-paper lg:flex-row"
     >
       <div className="relative min-h-0 flex-1 p-4 lg:p-8">
-        <PhotoFrame src={look.imageUrl} alt={`You in a Look from ${store?.name ?? "a store"}`} />
+        {/* eslint-disable-next-line @next/next/no-img-element -- signed URL; the Look stands on the paper */}
+        <img src={look.imageUrl} alt={`You in a Look from ${store?.name ?? "a store"}`} className="h-full w-full object-contain mix-blend-multiply" />
         <button type="button" onClick={onClose} aria-label="Close" className="absolute left-6 top-6 grid size-11 place-items-center rounded-full bg-paper-2/85 shadow-float backdrop-blur lg:left-10 lg:top-10">
           <CloseIcon />
         </button>
