@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { pickOutfit } from "@/lib/ai/jobs";
+import { checkLook, pickOutfit } from "@/lib/ai/jobs";
 import { modelFor } from "@/lib/ai/models";
 import { providerFor, RefusedError, type TryOnItem } from "@/lib/ai/try-on";
 import { allOutfits, DAILY_LOOK_LIMIT, outfitKey, startOfBaliDay, type LookView } from "@/lib/domain";
@@ -9,6 +9,16 @@ export const maxDuration = 300;
 
 type Fail = "no_photo" | "limit" | "not_ready" | "fogged";
 const fail = (error: Fail, status = 200) => Response.json({ error }, { status });
+
+/** The Look check found that the image is not her in the new clothes; the attempt counts as failed. */
+class LookRejected extends Error {
+  constructor(
+    message: string,
+    readonly costUsd: number | null,
+  ) {
+    super(message);
+  }
+}
 
 /** Make one Look of the signed-in User from one Store. Retries the same Outfit once, then a different one once. */
 export async function POST(request: Request) {
@@ -32,13 +42,16 @@ export async function POST(request: Request) {
   const model = modelFor("lookMaker", profile.model_settings);
   const provider = providerFor(model);
 
-  const [{ data: store }, { data: allEntries }, { data: history }, person] = await Promise.all([
+  // Every attempt starts from her stored Base Photo, never from an earlier Look.
+  const [{ data: store }, { data: allEntries }, { data: history }, basePhotoFile] = await Promise.all([
     db.from("stores").select("id, name").eq("id", storeId).single(),
     db.from("catalog_entries").select("id, kind, category, swimwear, colors, description, image_url").eq("store_id", storeId),
     db.from("looks").select("entry_ids, status, model, user_id").eq("store_id", storeId),
     db.storage.from("private").download(profile.base_photo_path).then(({ data }) => data?.arrayBuffer()),
   ]);
-  if (!store || !person) return fail("not_ready");
+  if (!store || !basePhotoFile) return fail("not_ready");
+  const basePhoto = new Uint8Array(basePhotoFile);
+  const checkModel = modelFor("lookCheck", profile.model_settings);
 
   // Entries this model refused twice are skipped; under-18 Base Photos never get swimwear.
   const refusals = new Map<string, number>();
@@ -80,7 +93,11 @@ export async function POST(request: Request) {
       const started = Date.now();
       const row = { user_id: profile.id, store_id: store.id, entry_ids: ids, provider: provider.id, model };
       try {
-        const result = await provider.makeLook({ model, person: new Uint8Array(person), items: await load(ids), userId: profile.id });
+        const items = await load(ids);
+        const result = await provider.makeLook({ model, person: basePhoto, items, userId: profile.id });
+        // A failing check retries; a check that errors lets the Look through rather than block her.
+        const verdict = await checkLook(checkModel, basePhoto, result.image, items.map((i) => i.image)).catch(() => null);
+        if (verdict && !verdict.ok) throw new LookRejected(`look check: ${verdict.reason}`, result.costUsd);
         const id = crypto.randomUUID();
         const path = `${profile.id}/looks/${id}.${result.mediaType.split("/")[1] ?? "png"}`;
         await db.storage.from("private").upload(path, result.image, { contentType: result.mediaType });
@@ -99,6 +116,7 @@ export async function POST(request: Request) {
           status: e instanceof RefusedError ? "refused" : "failed",
           error: String(e instanceof Error ? e.message : e).slice(0, 500),
           duration_ms: Date.now() - started,
+          cost_usd: e instanceof LookRejected ? e.costUsd : null,
         });
       }
     }

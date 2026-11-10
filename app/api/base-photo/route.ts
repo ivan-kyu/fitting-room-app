@@ -23,6 +23,8 @@ export async function POST(request: Request) {
     await db.storage.from("private").remove([path]);
   } else {
     await db.from("profiles").update({ base_photo_path: path, base_photo_minor: result.appearsUnder18 }).eq("id", profile.id);
+    // The replaced photo is no longer used: Looks already made keep their own images.
+    if (profile.base_photo_path && profile.base_photo_path !== path) await db.storage.from("private").remove([profile.base_photo_path]);
   }
   return Response.json({ verdict: result.verdict, issues: result.issues });
 }

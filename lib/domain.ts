@@ -21,6 +21,8 @@ export type GarmentCategory = (typeof GARMENT_CATEGORIES)[number];
 export const SOLO_CATEGORIES: readonly GarmentCategory[] = ["dress", "one-piece", "set", "swimwear"];
 
 export const TRY_ON_READY_MIN = 3;
+/** Every Look is painted on this plain backdrop, the same blush as the Mirror's ground. */
+export const LOOK_BACKDROP = "#F7EDE4";
 export const DAILY_LOOK_LIMIT = 30;
 export const CATALOG_CAP = 60;
 /** Bali time, used for the daily Look limit. */
