@@ -26,7 +26,7 @@ export function AccountMenu({ me, onRetake, onClose }: { me: Me; onRetake: () =>
         {view === "menu" ? (
           <div>
             <p className="truncate px-3 pb-2 pt-2 text-[12.5px] text-ink-soft">{me.email}</p>
-            <MenuItem onClick={onRetake}>{me.basePhotoUrl ? "Retake your photo" : "Add your photo"}</MenuItem>
+            <MenuItem onClick={onRetake}>{me.basePhotoUrl ? "Your photo" : "Add your photo"}</MenuItem>
             {me.isAdmin && <MenuItem onClick={() => setView("models")}>Model settings</MenuItem>}
             <form action={signOut}>
               <MenuItem type="submit">Sign out</MenuItem>

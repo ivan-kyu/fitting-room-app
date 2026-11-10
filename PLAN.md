@@ -70,7 +70,7 @@ All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
 - [x] `lib/domain.ts`: Areas, categories, limits, view types, `allOutfits` and `outfitKey` (Outfit rules), `startOfBaliDay`, `distanceKm`.
 - [x] `lib/ai/models.ts`: model per job. An Admin's saved choice beats the `MODEL_<JOB>` env var, which beats the default. Defaults: Look maker `google/gemini-nano-banana-2.1`; Stylist, Photo check, Catalog check, Store check and Store summary `anthropic/claude-haiku-5.5`.
 - [x] `lib/ai/jobs.ts`: `checkBasePhoto`, `pickOutfit` (Stylist), `checkCatalogImage`, `checkStore`, `summarizeStore`, all structured output through the gateway.
-- [x] `lib/ai/try-on.ts`: `TryOnProvider` interface plus the gateway provider (Gemini image models through `generateText` files). The Look prompt keeps face, body and background, with no slimming. `RefusedError`. Cost comes from `providerMetadata.gateway.cost`.
+- [x] `lib/ai/try-on.ts`: `TryOnProvider` interface plus the gateway provider (Gemini image models through `generateText` files). The Look prompt labels each image right before it (PERSON PHOTO, then CLOTHES n, each saying any person in it is someone else), keeps face, body and pose with no slimming, and paints a plain `#F7EDE4` backdrop (`LOOK_BACKDROP`). `RefusedError`. Cost comes from `providerMetadata.gateway.cost`.
 - [x] `app/api/looks/route.ts`:
   - daily limit (Bali day) and swimwear filter for under-18 photos
   - skips entries a model refused twice; skips Outfit Shots for providers that can't use them
@@ -107,6 +107,10 @@ All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
 - [x] `tsc`, `eslint` and `next build` all pass; the Impeccable detector finds nothing.
 - [x] End-to-end on the dev server with a temporary test account (since deleted): photo upload, photo check, Stylist, Nano Banana 2.1 Look (about 21 s and $0.034 to $0.042 each), saved Look, history, viewer.
 - [x] Impeccable finish review: verdict **ship** after two fix rounds. One fix (Looks drawn frameless on the paper) was later **reverted on purpose**: a white linen shirt test showed blending turns white garments paper-coloured and tints skin. Looks now show true to colour in the photo card.
+- [x] Look check (2026-11-10): `checkLook` in `lib/ai/jobs.ts` (job `lookCheck`, default `google/gemini-3.5-flash-lite`) compares each fresh Look with the Base Photo and the clothes; a failing Look is saved as a `failed` attempt (`look check: ...`, with its cost) and retried. On 19 labelled Looks (5 known swaps, 14 good) Gemini Flash Lite scored 19/19, Claude Haiku 18/19 (one good Look rejected). Adds about 6 to 9 s per Look. A check that errors lets the Look through.
+- [x] Favorites fixed (2026-11-10): `toggleFavorite` used a plain upsert (`ON CONFLICT DO UPDATE`), which needs an UPDATE grant `favorites` does not have, so every add failed with "permission denied for table favorites" and the heart reverted. Now insert-or-nothing (`ignoreDuplicates`); checked as the owner's account through the Data API.
+- [x] Screen changes (2026-11-10): "Past Looks" tab; "Try Style" pill on rows and "Try More Styles" plus heart under the Mirror; whole row opens the newest Look or makes the first one; Looks run in the background (several at once) with a row spinner, a Ready Blue dot and a toast; Base Photo dialog shows the current photo with "Delete this photo" (`deleteBasePhoto`). `tsc`, `eslint` and `next build` pass. **Not yet seen in a browser**: creating a temporary test account was blocked, so check on the dev server signed in as an owner.
+- [x] Look identity swap fixed (2026-11-10): with numbered images only, 4 of 7 Outfit Shot Looks put the User's clothes on the catalog model. With labelled images, all 8 reruns of those 4 Outfit Shots kept her face, hair, bracelet and background (Nano Banana 2.1, $0.34 total).
 - [x] Security review findings: Base Photo path traversal fixed. The daily-limit race (TOCTOU) is acknowledged; see Outstanding.
 
 ---
@@ -169,7 +173,7 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
 - [ ] **C1. "Delete all my data"** (spec: Accounts; currently missing).
   - Account menu item with a two-tap confirm.
   - A server action that deletes the User's `private/<uid>/` files, Looks, favorites and profile, then the auth user (admin client), then signs out.
-- [ ] **C2. Old Base Photos pile up.** `/api/base-photo` saves the new path but never deletes the previous file. Delete the old `base_photo_path` file after a successful replace.
+- [x] **C2. Old Base Photos pile up.** Done 2026-11-10: `/api/base-photo` deletes the previous file after a successful replace.
 - [ ] **C3. More try-on providers** (ADR 0003), one file each, only when the owners want to test one:
   - Genlook API
   - Google Vertex Virtual Try-On

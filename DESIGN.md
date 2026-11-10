@@ -126,7 +126,9 @@ A two-tone palette: espresso ink on blush paper, with a softer ink for secondary
 - **Hairline** (`rule`): row dividers in lists, chip and input outlines, underline decoration on text links, the desktop sheet's left border.
 
 ### Named Rules
-**The Clothes Are the Colour Rule.** No hue enters the UI beyond ink and paper. Store photos and Looks carry all the colour; chrome never competes with them.
+**The Clothes Are the Colour Rule.** No hue enters the UI beyond ink and paper. Store photos and Looks carry all the colour; chrome never competes with them. One exception, by owner request (2026-11-10): **Ready Blue** (`ready`, `#0a7aff`), used only as the small dot that marks a finished Look not yet opened (on its Store row and in the toast).
+
+**The Shared Backdrop Rule.** Every Look is painted on a plain `#F7EDE4` backdrop (`LOOK_BACKDROP` in `lib/domain.ts`, asked for in the Look prompt), so Looks sit on the same blush as the paper while staying true to colour in their frame.
 
 **The Ink Wash Rule.** Tints are ink at low alpha, never a new grey: hover wash `ink/5`, tab track `ink/6%`, dashed body guide `ink/35`, outlines `ink/30` resting and full ink on hover.
 
@@ -151,7 +153,7 @@ A two-tone palette: espresso ink on blush paper, with a softer ink for secondary
 
 ## Layout
 
-Mobile-first, one screen. A 64px header (wordmark, pin + Area select, round Base Photo button) sits over an ink hairline inset 16px from each edge. Below it the Mirror fills the space above the sheet; the sheet snaps between peek (112px), half (60% of viewport) and full, on a spring (stiffness 380, damping 28). Side gutters are 16px in the sheet and 24px around the Mirror. List rows are a three-column grid: 3:2 thumbnail (about 28% width, min 88px), text, and a stacked heart and randomize column at right thumb reach, separated by hairlines with 14px vertical padding.
+Mobile-first, one screen. A 64px header (wordmark, pin + Area select, round Base Photo button) sits over an ink hairline inset 16px from each edge. Below it the Mirror fills the space above the sheet; the sheet snaps between peek (112px), half (60% of viewport) and full, on a spring (stiffness 380, damping 28). Side gutters are 16px in the sheet and 24px around the Mirror. List rows are a three-column grid: 3:2 thumbnail (about 28% width, min 88px), text, and the heart at right thumb reach; under the text, right-aligned, the Look status (spinner while making, Ready Blue dot when done) and an outlined "Try Style" pill. Rows are separated by hairlines with 14px vertical padding. On a Try-on Ready Store the whole row is one button: the first tap makes a Look, later taps show her newest Look from that Store.
 
 At 1024px and up the layout becomes two panes: Mirror left, a static sheet `min(460px, 40vw)` on the right with a hairline left border and no shadow or rounding. Gutters widen to 24px in the panel and 32px in the header. Safe-area insets pad every bottom edge.
 
@@ -201,7 +203,7 @@ A segmented pill track (`ink/6%`, 4px padding) with three 36px tabs. The selecte
 The header is the only navigation: serif wordmark, a 1px ink divider, the pin + Area native select (invisible select over a mono label with chevron), and the round Base Photo avatar that opens the account menu.
 
 ### The Mirror
-The signature component. It holds the placeholder model (blended) or the Base Photo (framed), and its height tracks the sheet, fading out as the sheet nears full. While a Look is made the photo desaturates slightly and the **Sweep** passes over it: a 105deg band of warm white at 55% sliding across on a 2.4s expo loop. The Look then fades in from a 14px blur over 1.1s. Captions below pair a 30px serif title with a mono note and the round ink randomize button. The randomize icon is a hanger inside turning arrows and spins while its Store is busy.
+The signature component. It holds the placeholder model (blended) or the Base Photo (framed), and its height tracks the sheet, fading out as the sheet nears full. While a Look is made the photo desaturates slightly and the **Sweep** passes over it: a 105deg band of warm white at 55% sliding across on a 2.4s expo loop. The Look then fades in from a 14px blur over 1.1s. Captions below put a 30px serif title over a mono note, with the heart and an ink "Try More Styles" pill (44px) on the note's line at the right. Looks are made in the background: when one finishes, an ink toast pill drops in under the header ("Your <Store> look is ready.", with a Ready Blue dot) and opens the Look when tapped.
 
 ## Do's and Don'ts
 

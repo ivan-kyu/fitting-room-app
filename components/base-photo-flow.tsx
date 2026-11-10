@@ -2,8 +2,9 @@
 
 import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { deleteBasePhoto } from "@/app/actions";
 import { createClient } from "@/lib/supabase/browser";
-import { CameraIcon, CloseIcon, FlipIcon } from "./icons";
+import { CameraIcon, CloseIcon, FlipIcon, TrashIcon } from "./icons";
 import { PhotoFrame, Sweep } from "./photo-frame";
 
 type Issue = { code: string; message: string };
@@ -26,10 +27,33 @@ function toJpeg(source: CanvasImageSource, w: number, h: number): Promise<Blob> 
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("encode"))), "image/jpeg", 0.88));
 }
 
-/** Take or choose the Base Photo, upload it to the User's private folder, and have it checked. */
-export function BasePhotoFlow({ userId, onClose, onAccepted }: { userId: string; onClose: () => void; onAccepted: (preview: string) => void }) {
+/** Shows her current Base Photo; take or choose a new one (uploaded to her private folder and checked), or delete it. */
+export function BasePhotoFlow({
+  userId,
+  current,
+  onClose,
+  onAccepted,
+  onDeleted,
+}: {
+  userId: string;
+  current: string | null;
+  onClose: () => void;
+  onAccepted: (preview: string) => void;
+  onDeleted: () => void;
+}) {
   const [step, setStep] = useState<Step>({ kind: "choose" });
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  async function remove() {
+    if (!confirmDelete) return setConfirmDelete(true);
+    try {
+      await deleteBasePhoto();
+      onDeleted();
+    } catch {
+      setStep({ kind: "error", message: "That photo didn’t delete. Check your connection and try again." });
+    }
+  }
 
   async function submit(blob: Blob) {
     const preview = URL.createObjectURL(blob);
@@ -82,6 +106,10 @@ export function BasePhotoFlow({ userId, onClose, onAccepted }: { userId: string;
                   {step.kind === "checking" && <Sweep />}
                 </PhotoFrame>
               </div>
+            ) : current && step.kind === "choose" ? (
+              <div className="absolute inset-0">
+                <PhotoFrame src={current} alt="Your Base Photo" />
+              </div>
             ) : (
               <BodyGuide className="absolute inset-0 h-full w-full text-ink/35" />
             )}
@@ -90,7 +118,9 @@ export function BasePhotoFlow({ userId, onClose, onAccepted }: { userId: string;
           <div aria-live="polite">
             {step.kind === "choose" && (
               <p className="text-[14px] leading-snug text-ink-soft">
-                Stand back and face the camera, head to feet in the frame. Fitted clothes and even light work best. Only you can see this photo.
+                {current
+                  ? "Every look starts from this photo. For a new one, stand back and face the camera, head to feet in the frame. Only you can see it."
+                  : "Stand back and face the camera, head to feet in the frame. Fitted clothes and even light work best. Only you can see this photo."}
               </p>
             )}
             {step.kind === "checking" && <p className="text-[14px] text-ink-soft">Checking your photo…</p>}
@@ -121,6 +151,16 @@ export function BasePhotoFlow({ userId, onClose, onAccepted }: { userId: string;
                   <CameraIcon size={20} /> Take photo
                 </PrimaryButton>
                 <SecondaryButton onClick={() => fileRef.current?.click()}>Choose from library</SecondaryButton>
+                {current && step.kind === "choose" && (
+                  <button
+                    type="button"
+                    onClick={remove}
+                    onBlur={() => setConfirmDelete(false)}
+                    className="mx-auto flex h-11 items-center gap-1.5 px-3 text-[13px] text-ink-soft underline decoration-rule underline-offset-4 hover:text-ink"
+                  >
+                    <TrashIcon size={17} /> {confirmDelete ? "Tap again to delete your photo" : "Delete this photo"}
+                  </button>
+                )}
               </>
             ) : null}
           </div>

@@ -38,12 +38,11 @@ export const HeartIcon = ({ filled, ...p }: IconProps & { filled?: boolean }) =>
   </Icon>
 );
 
-/** Randomize: a hanger inside a turning arrow. */
-export const ShuffleIcon = (p: IconProps) => (
+/** Working: an arc over a faint ring. Spin it with animate-spin. */
+export const SpinnerIcon = (p: IconProps) => (
   <Icon {...p}>
-    <path d="M19.8 9.5A8.3 8.3 0 0 0 5 6.6M4.2 14.5A8.3 8.3 0 0 0 19 17.4" />
-    <path d="M5 3.4v3.4h3.4M19 20.6v-3.4h-3.4" />
-    <path d="M12 9.2a1.2 1.2 0 1 1 1.2 1.2c-.7 0-1.2.4-1.2 1v.4m0 0-4.6 2.8h9.2L12 11.8Z" />
+    <circle cx="12" cy="12" r="8" opacity="0.22" />
+    <path d="M12 4a8 8 0 0 1 8 8" />
   </Icon>
 );
 

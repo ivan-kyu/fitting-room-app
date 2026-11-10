@@ -7,6 +7,8 @@
   --color-ink: #33190f;
   --color-ink-soft: #6b4a3c;
   --color-rule: rgb(51 25 15 / 0.16);
+  /* The one hue outside ink and paper (owner request): the "new Look ready" dot. */
+  --color-ready: #0a7aff;
 
   --font-display: var(--font-instrument-serif), "Times New Roman", serif;
   --font-mono: var(--font-courier-prime), ui-monospace, monospace;

@@ -31,7 +31,7 @@ Not a store directory and not a generic AI outfit generator: every Look is built
 
 ## Operating Context
 
-- One screen built around the Mirror: the User's full-height photo, replaced by each Look she tries. A bottom sheet switches between Stores, Favorites and Looks.
+- One screen built around the Mirror: the User's full-height photo, replaced by each Look she tries. A bottom sheet switches between Stores, Favorites and Past Looks.
 - Stores come only from three Areas and only if they have a real Website; Catalogs are loaded by an owner-run script.
 - Looks take roughly 5 to 20 seconds to make and cost a few cents each; Users get 30 a day, Admins unlimited.
 - Admins compare AI models by switching them in Model settings; every Look records which model made it.
