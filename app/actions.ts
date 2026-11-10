@@ -31,7 +31,8 @@ export async function signOut() {
 export async function toggleFavorite(storeId: string, on: boolean) {
   const { supabase, profile } = await requireViewer();
   const { error } = on
-    ? await supabase.from("favorites").upsert({ user_id: profile.id, store_id: storeId })
+    ? // Insert-or-nothing: a plain upsert is ON CONFLICT DO UPDATE, which needs an UPDATE grant favorites does not have.
+      await supabase.from("favorites").upsert({ user_id: profile.id, store_id: storeId }, { ignoreDuplicates: true })
     : await supabase.from("favorites").delete().eq("user_id", profile.id).eq("store_id", storeId);
   if (error) throw new Error(error.message);
 }
@@ -40,6 +41,16 @@ export async function deleteLook(lookId: string) {
   const { supabase } = await requireViewer();
   const { data } = await supabase.from("looks").delete().eq("id", lookId).select("image_path").single();
   if (data?.image_path) await createAdminClient().storage.from("private").remove([data.image_path]);
+}
+
+/** Removes her Base Photo. Her Looks stay; the next try-on asks for a new photo. */
+export async function deleteBasePhoto() {
+  const { profile } = await requireViewer();
+  if (!profile.base_photo_path) return;
+  const db = createAdminClient();
+  const { error } = await db.from("profiles").update({ base_photo_path: null, base_photo_minor: false }).eq("id", profile.id);
+  if (error) throw new Error(error.message);
+  await db.storage.from("private").remove([profile.base_photo_path]);
 }
 
 /** Admins only: which model handles a job for their own account. Empty string resets to the default. */

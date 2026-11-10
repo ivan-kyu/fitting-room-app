@@ -63,7 +63,7 @@ export function Sheet({
 
   return (
     <motion.section
-      aria-label="Stores, Favorites and Looks"
+      aria-label="Stores, Favorites and Past Looks"
       style={{ y }}
       drag="y"
       dragListener={false}

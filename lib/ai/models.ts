@@ -10,6 +10,7 @@ export const AI_JOBS = {
       "google/gemini-3.1-flash-lite-image",
     ],
   },
+  lookCheck: { label: "Look check", default: "google/gemini-3.5-flash-lite", suggestions: ["google/gemini-3.5-flash-lite", "anthropic/claude-haiku-5.5"] },
   stylist: { label: "Stylist", default: "anthropic/claude-haiku-5.5", suggestions: ["anthropic/claude-haiku-5.5", "google/gemini-3.5-flash-lite"] },
   photoCheck: { label: "Photo check", default: "anthropic/claude-haiku-5.5", suggestions: ["anthropic/claude-haiku-5.5", "google/gemini-3.5-flash-lite"] },
   catalogCheck: { label: "Catalog check", default: "anthropic/claude-haiku-5.5", suggestions: ["anthropic/claude-haiku-5.5", "google/gemini-3.5-flash-lite"] },

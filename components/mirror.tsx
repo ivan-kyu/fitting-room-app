@@ -3,8 +3,8 @@
 import { AnimatePresence, motion, useTransform, type MotionValue } from "motion/react";
 import Image from "next/image";
 import { areaName, type LookView, type StoreView } from "@/lib/domain";
-import { ShuffleIcon } from "./icons";
 import { PhotoFrame, Sweep } from "./photo-frame";
+import { HeartButton } from "./store-list";
 
 export type MirrorState =
   | { kind: "idle" }
@@ -21,6 +21,8 @@ export function Mirror({
   sheetY,
   basePhotoUrl,
   state,
+  favoriteIds,
+  onToggleFavorite,
   onAnother,
   onOpenLook,
   onAddPhoto,
@@ -28,6 +30,8 @@ export function Mirror({
   sheetY: MotionValue<number>;
   basePhotoUrl: string | null;
   state: MirrorState;
+  favoriteIds: Set<string>;
+  onToggleFavorite: (store: StoreView) => void;
   onAnother: (store: StoreView) => void;
   onOpenLook: (look: LookView) => void;
   onAddPhoto: () => void;
@@ -76,7 +80,14 @@ export function Mirror({
       </div>
 
       <div className="w-full max-w-md shrink-0 py-3 lg:max-w-lg" aria-live="polite">
-        <Caption state={state} hasPhoto={!!basePhotoUrl} onAnother={onAnother} onAddPhoto={onAddPhoto} />
+        <Caption
+          state={state}
+          hasPhoto={!!basePhotoUrl}
+          favoriteIds={favoriteIds}
+          onToggleFavorite={onToggleFavorite}
+          onAnother={onAnother}
+          onAddPhoto={onAddPhoto}
+        />
       </div>
     </motion.section>
   );
@@ -85,30 +96,40 @@ export function Mirror({
 function Caption({
   state,
   hasPhoto,
+  favoriteIds,
+  onToggleFavorite,
   onAnother,
   onAddPhoto,
 }: {
   state: MirrorState;
   hasPhoto: boolean;
+  favoriteIds: Set<string>;
+  onToggleFavorite: (store: StoreView) => void;
   onAnother: (store: StoreView) => void;
   onAddPhoto: () => void;
 }) {
-  if (state.kind === "limit")
-    return (
-      <Line title="That’s thirty for today." note="The mirror clears at midnight, Bali time." />
-    );
+  const heart = (store: StoreView) => (
+    <HeartButton on={favoriteIds.has(store.id)} name={store.name} onClick={() => onToggleFavorite(store)} />
+  );
+  if (state.kind === "limit") return <Line title="That’s thirty for today." note="The mirror clears at midnight, Bali time." />;
   if (state.kind === "fogged")
     return (
       <Line title="The mirror fogged up." note={state.store.name}>
-        <AnotherButton label="Try again" onClick={() => onAnother(state.store)} />
+        {heart(state.store)}
+        <TryButton label="Try again" onClick={() => onAnother(state.store)} />
       </Line>
     );
   if (state.kind === "making")
-    return <Line title={state.store.name} note="choosing something for you…" />;
+    return (
+      <Line title={state.store.name} note="choosing something for you…">
+        {heart(state.store)}
+      </Line>
+    );
   if (state.kind === "look")
     return (
       <Line title={state.store.name} note={areaName(state.store.area)}>
-        <AnotherButton label="Another look" onClick={() => onAnother(state.store)} />
+        {heart(state.store)}
+        <TryButton label="Try More Styles" onClick={() => onAnother(state.store)} />
       </Line>
     );
   if (!hasPhoto)
@@ -122,30 +143,30 @@ function Caption({
         </button>
       </div>
     );
-  return <p className="text-center text-[13px] text-ink-soft">Tap the hanger on any store to try it on.</p>;
+  return <p className="text-center text-[13px] text-ink-soft">Tap any store to try its style on.</p>;
 }
 
+/** Store name over its fact line; the actions sit on the fact line at the right thumb edge. */
 function Line({ title, note, children }: { title: string; note: string; children?: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-4">
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-display text-[30px] leading-none tracking-[-0.02em]">{title}</p>
-        <p className="mt-1.5 truncate text-[13px] text-ink-soft">{note}</p>
+    <div>
+      <p className="truncate font-display text-[30px] leading-none tracking-[-0.02em]">{title}</p>
+      <div className={`mt-1 flex items-center gap-1.5 ${children ? "min-h-11" : ""}`}>
+        <p className="min-w-0 flex-1 truncate text-[13px] text-ink-soft">{note}</p>
+        {children}
       </div>
-      {children}
     </div>
   );
 }
 
-function AnotherButton({ label, onClick }: { label: string; onClick: () => void }) {
+function TryButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={label}
-      className="grid size-13 shrink-0 place-items-center rounded-full bg-ink text-paper shadow-float transition-transform duration-200 ease-(--ease-out-expo) active:scale-95"
+      className="h-11 shrink-0 rounded-full bg-ink px-5 text-[14px] font-bold text-paper shadow-float transition-transform duration-200 ease-(--ease-out-expo) active:scale-[0.97]"
     >
-      <ShuffleIcon />
+      {label}
     </button>
   );
 }

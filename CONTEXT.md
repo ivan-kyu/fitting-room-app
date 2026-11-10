@@ -73,8 +73,11 @@ The AI that picks the next Outfit from a Store's Catalog so it looks coherent an
 _Avoid_: Randomizer, recommender, picker
 
 **Look**:
-An AI image of the User, built from their original photo, wearing one Outfit from one Store. Every Look is kept automatically in the User's Looks until they delete it.
-_Avoid_: Style, variation, generation, render, try-on result, history item
+An AI image of the User, built from their original photo, wearing one Outfit from one Store. Every Look is kept automatically in the User's Looks (the "Past Looks" tab) until they delete it. Every Look starts from the current Base Photo, never from an earlier Look.
+_Avoid_: Style, variation, generation, render, try-on result, history item. Exception, by owner choice (2026-11-10): the buttons that make a Look read "Try Style" (Store row) and "Try More Styles" (under the Mirror). Everywhere else, including code, it is a Look.
+
+**Look check**:
+An AI check of each fresh Look before the User sees it: it must show the woman from her Base Photo, wearing the Outfit. A Look that fails counts as a failed attempt and is retried.
 
 **Mirror**:
 The large full-height image at the top of the app. It shows a placeholder model until the User has a photo, then the User's photo, then whichever Look they are currently trying on.

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, MotionConfig, useMotionValue } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toggleFavorite } from "@/app/actions";
 import { AREAS, isTryOnReady, type LookView, type StoreView } from "@/lib/domain";
 import { AccountMenu, type Me } from "./account-menu";
@@ -12,10 +12,19 @@ import { LookViewer } from "./look-viewer";
 import { LooksGrid } from "./looks-grid";
 import { Mirror, type MirrorState } from "./mirror";
 import { Sheet, type Snap } from "./sheet";
-import { StoreList, type Coords } from "./store-list";
+import { StoreList, type Coords, type LookStatus } from "./store-list";
 
 type Tab = "stores" | "favorites" | "looks";
+/** A short note under the header; tapping one that carries a Look shows it in the Mirror. */
+type Toast = { id: number; text: string; store?: StoreView; look?: LookView };
 const AREA_ORDER = AREAS.map((a) => a.id as string);
+
+const toggled = (set: Set<string>, id: string, on: boolean) => {
+  const next = new Set(set);
+  if (on) next.add(id);
+  else next.delete(id);
+  return next;
+};
 
 export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { me: Me; stores: StoreView[]; favoriteIds: string[]; looks: LookView[] }) {
   const router = useRouter();
@@ -30,8 +39,34 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
   const [photoFlow, setPhotoFlow] = useState<{ thenTry?: StoreView } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [viewing, setViewing] = useState<LookView | null>(null);
-  const [freshPhoto, setFreshPhoto] = useState<string | null>(null);
-  const basePhotoUrl = freshPhoto ?? me.basePhotoUrl;
+  /** Set once she adds, replaces or deletes her photo here; undefined means the one the page loaded with. */
+  const [photo, setPhoto] = useState<string | null | undefined>(undefined);
+  const basePhotoUrl = photo === undefined ? me.basePhotoUrl : photo;
+  /** Stores with a Look being made right now (several can run at once). */
+  const [making, setMaking] = useState<Set<string>>(() => new Set());
+  /** Stores with a finished Look she has not opened yet: the blue dot. */
+  const [unseen, setUnseen] = useState<Set<string>>(() => new Set());
+  const [toast, setToast] = useState<Toast | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  /** Her newest Look per Store (looks are newest first). */
+  const latestLook = useMemo(() => {
+    const latest = new Map<string, LookView>();
+    for (const look of looks) if (!latest.has(look.storeId)) latest.set(look.storeId, look);
+    return latest;
+  }, [looks]);
+  const lookStoreIds = useMemo(() => new Set(latestLook.keys()), [latestLook]);
+  const status = useMemo(() => {
+    const map = new Map<string, LookStatus>();
+    unseen.forEach((id) => map.set(id, "ready"));
+    making.forEach((id) => map.set(id, "making"));
+    return map;
+  }, [unseen, making]);
 
   const storeById = useMemo(() => new Map(stores.map((s) => [s.id, s])), [stores]);
   const sorted = useMemo(() => {
@@ -42,33 +77,63 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
     );
   }, [stores, area, here]);
 
-  async function tryOn(store: StoreView, photo = basePhotoUrl) {
-    if (!photo) return setPhotoFlow({ thenTry: store });
+  const showMirror = () => setSnap((s) => (s === "full" ? "half" : s));
+
+  /** Show a Look in the Mirror; opening it clears its Store's blue dot. */
+  function showLook(store: StoreView, look: LookView) {
+    setMirror({ kind: "look", store, look });
+    setUnseen((s) => toggled(s, store.id, false));
+    showMirror();
+  }
+
+  /** Make a new Look from a Store. It runs in the background: the row spins, then shows a blue dot and a toast. */
+  async function tryOn(store: StoreView, photoUrl = basePhotoUrl) {
+    if (!photoUrl) return setPhotoFlow({ thenTry: store });
     setMirror({ kind: "making", store });
-    setSnap("peek");
+    showMirror();
+    if (making.has(store.id)) return;
+    setMaking((s) => toggled(s, store.id, true));
+    setUnseen((s) => toggled(s, store.id, false));
+    // The Mirror only follows the result if she is still watching this Store.
+    const watching = (m: MirrorState) => m.kind === "making" && m.store.id === store.id;
+    const fogged = () => {
+      setMirror((m) => (watching(m) ? { kind: "fogged", store } : m));
+      setToast({ id: Date.now(), text: `The mirror fogged up at ${store.name}.` });
+    };
     try {
       const res = await fetch("/api/looks", { method: "POST", body: JSON.stringify({ storeId: store.id }) });
       const body = (await res.json()) as { look?: LookView; error?: string };
-      if (body.look) {
-        setLooks((l) => [body.look!, ...l]);
-        setMirror({ kind: "look", store, look: body.look });
-      } else if (body.error === "limit") setMirror({ kind: "limit" });
-      else if (body.error === "no_photo") setPhotoFlow({ thenTry: store });
-      else setMirror({ kind: "fogged", store });
+      const look = body.look;
+      if (look) {
+        setLooks((l) => [look, ...l]);
+        setUnseen((s) => toggled(s, store.id, true));
+        setMirror((m) => (watching(m) ? { kind: "look", store, look } : m));
+        setToast({ id: Date.now(), text: `Your ${store.name} look is ready.`, store, look });
+      } else if (body.error === "limit") {
+        setMirror((m) => (watching(m) ? { kind: "limit" } : m));
+        setToast({ id: Date.now(), text: "That’s thirty for today." });
+      } else if (body.error === "no_photo") {
+        setMirror({ kind: "idle" });
+        setPhotoFlow({ thenTry: store });
+      } else fogged();
     } catch {
-      setMirror({ kind: "fogged", store });
+      fogged();
+    } finally {
+      setMaking((s) => toggled(s, store.id, false));
     }
+  }
+
+  /** Tapping a Store row: her newest Look from it, or a first Look if she has none yet. */
+  function openStore(store: StoreView) {
+    const latest = latestLook.get(store.id);
+    if (latest) return showLook(store, latest);
+    void tryOn(store);
   }
 
   function heart(store: StoreView) {
     const on = !favorites.has(store.id);
-    setFavorites((f) => {
-      const next = new Set(f);
-      if (on) next.add(store.id);
-      else next.delete(store.id);
-      return next;
-    });
-    toggleFavorite(store.id, on).catch(() => setFavorites(new Set(favorites)));
+    setFavorites((f) => toggled(f, store.id, on));
+    toggleFavorite(store.id, on).catch(() => setFavorites((f) => toggled(f, store.id, !on)));
   }
 
   function locate() {
@@ -77,8 +142,15 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
     });
   }
 
-  const busyStoreId = mirror.kind === "making" ? mirror.store.id : null;
-  const listProps = { favoriteIds: favorites, here, busyStoreId, onToggleFavorite: heart, onTry: (s: StoreView) => tryOn(s) };
+  const listProps = {
+    favoriteIds: favorites,
+    lookStoreIds,
+    status,
+    here,
+    onToggleFavorite: heart,
+    onOpen: openStore,
+    onTry: (s: StoreView) => void tryOn(s),
+  };
 
   return (
     <MotionConfig reducedMotion="user">
@@ -131,10 +203,40 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
           sheetY={sheetY}
           basePhotoUrl={basePhotoUrl}
           state={mirror}
-          onAnother={(store) => tryOn(store)}
+          favoriteIds={favorites}
+          onToggleFavorite={heart}
+          onAnother={(store) => void tryOn(store)}
           onOpenLook={setViewing}
           onAddPhoto={() => setPhotoFlow({})}
         />
+
+        <AnimatePresence>
+          {toast && (
+            <motion.div
+              key={toast.id}
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ type: "spring", stiffness: 420, damping: 30 }}
+              className="pointer-events-none fixed inset-x-0 top-[76px] z-30 flex justify-center px-4"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  if (toast.store && toast.look) showLook(toast.store, toast.look);
+                  setToast(null);
+                }}
+                className="pointer-events-auto flex min-h-11 max-w-full items-center gap-2.5 rounded-full bg-ink px-5 text-[13px] text-paper shadow-float"
+              >
+                {toast.look && <span aria-hidden className="size-2 shrink-0 rounded-full bg-ready" />}
+                <span className="truncate">{toast.text}</span>
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <p className="sr-only" aria-live="polite">
+          {toast?.text}
+        </p>
 
         <Sheet y={sheetY} snap={snap} onSnap={setSnap} top={<Tabs tab={tab} onTab={setTab} favorites={favorites.size} looks={looks.length} />}>
           {tab === "stores" && (
@@ -176,7 +278,7 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
               activeLookId={mirror.kind === "look" ? mirror.look.id : null}
               onPick={(look) => {
                 const store = storeById.get(look.storeId);
-                if (store) setMirror({ kind: "look", store, look });
+                if (store) showLook(store, look);
                 setSnap("peek");
               }}
               empty={<Empty title="No looks yet." note="Every look you try is kept here, with the store it came from." />}
@@ -188,10 +290,17 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
           {photoFlow && (
             <BasePhotoFlow
               userId={me.id}
+              current={basePhotoUrl}
               onClose={() => setPhotoFlow(null)}
+              onDeleted={() => {
+                setPhoto(null);
+                setPhotoFlow(null);
+                setMirror({ kind: "idle" });
+                router.refresh();
+              }}
               onAccepted={(preview) => {
                 const next = photoFlow.thenTry;
-                setFreshPhoto(preview);
+                setPhoto(preview);
                 setPhotoFlow(null);
                 setMirror({ kind: "idle" });
                 router.refresh();
@@ -221,7 +330,7 @@ function Tabs({ tab, onTab, favorites, looks }: { tab: Tab; onTab: (t: Tab) => v
   const items: [Tab, string][] = [
     ["stores", "Stores"],
     ["favorites", favorites ? `Favorites ${favorites}` : "Favorites"],
-    ["looks", looks ? `Looks ${looks}` : "Looks"],
+    ["looks", looks ? `Past Looks ${looks}` : "Past Looks"],
   ];
   return (
     <div role="tablist" aria-label="Lists" className="grid grid-cols-3 rounded-full bg-ink/[0.06] p-1">

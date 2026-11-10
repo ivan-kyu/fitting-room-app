@@ -14,9 +14,10 @@ Last updated: 2026-11-09.
 
 | What | Where |
 |---|---|
-| Git | GitHub `ivan-kyu/changing-room-app`. Work branch `build/v1` (all v1 commits, **not pushed yet**). `main` holds only the initial commit. |
-| Vercel | Team "Ivan's Space" (`ivan-kyu`, hobby). Project `changing-room-app` (`prj_uC3FAvtAYJb9Nnq50zu9m0kt9WTz`), GitHub connected, not deployed yet. |
-| Supabase | Resource `fitting-room-db`, free plan, region Singapore (`sin1`), project ref `pvnowyixkadykcixoxws`. Installed through the Vercel Marketplace; keys live in Vercel env and `.env.local`. |
+| Git | GitHub `ivan-kyu/changing-room-app`. `main` holds v1 (PR #1 merged). Work on a short branch from `main`, one PR per change. |
+| Vercel | Team "Ivan's Space" (`ivan-kyu`, hobby). Project `changing-room-app` (`prj_uC3FAvtAYJb9Nnq50zu9m0kt9WTz`), GitHub connected. Production: https://changing-room-app.vercel.app. Previews: `https://*-ivan-kyu.vercel.app`. |
+| Supabase | Resource `fitting-room-db`, free plan, region Singapore (`sin1`), project ref `pvnowyixkadykcixoxws`. Installed through the Vercel Marketplace; keys live in Vercel env and `.env.local`. The local CLI is linked to a different project, so always pass `--project-ref pvnowyixkadykcixoxws` (or `--db-url`). |
+| Google Cloud | Project `the-fitting-room-514208` on the owner's personal Google account (`ivan.kyuchuko@gmail.com`), billed to "My Billing Account 1". Places API (New) key `fitting-room store loader`, restricted to that one API, lives only in `.env.local` as `GOOGLE_MAPS_API_KEY`. The Google OAuth client for A1 belongs here too. |
 | AI | Vercel AI Gateway, authenticated by `VERCEL_OIDC_TOKEN` (local token expires after about 12 h: `vercel env pull .env.local --yes`). Billed to the Vercel team's gateway balance. |
 | Product docs | `CONTEXT.md` (glossary), `PRODUCT.md`, `docs/spec-v1.md`, `docs/design-brief.md`, `docs/adr/0001..0003`, `docs/reference/` (owner's reference image and model research). |
 | Design system | `DESIGN.md` + `.impeccable/design.json` (written by the Impeccable documenter), direction contract in `.impeccable/surfaces/app-page-tsx.md`. |
@@ -69,7 +70,7 @@ All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
 - [x] `lib/domain.ts`: Areas, categories, limits, view types, `allOutfits` and `outfitKey` (Outfit rules), `startOfBaliDay`, `distanceKm`.
 - [x] `lib/ai/models.ts`: model per job. An Admin's saved choice beats the `MODEL_<JOB>` env var, which beats the default. Defaults: Look maker `google/gemini-nano-banana-2.1`; Stylist, Photo check, Catalog check, Store check and Store summary `anthropic/claude-haiku-5.5`.
 - [x] `lib/ai/jobs.ts`: `checkBasePhoto`, `pickOutfit` (Stylist), `checkCatalogImage`, `checkStore`, `summarizeStore`, all structured output through the gateway.
-- [x] `lib/ai/try-on.ts`: `TryOnProvider` interface plus the gateway provider (Gemini image models through `generateText` files). The Look prompt keeps face, body and background, with no slimming. `RefusedError`. Cost comes from `providerMetadata.gateway.cost`.
+- [x] `lib/ai/try-on.ts`: `TryOnProvider` interface plus the gateway provider (Gemini image models through `generateText` files). The Look prompt labels each image right before it (PERSON PHOTO, then CLOTHES n, each saying any person in it is someone else), keeps face, body and pose with no slimming, and paints a plain `#F7EDE4` backdrop (`LOOK_BACKDROP`). `RefusedError`. Cost comes from `providerMetadata.gateway.cost`.
 - [x] `app/api/looks/route.ts`:
   - daily limit (Bali day) and swimwear filter for under-18 photos
   - skips entries a model refused twice; skips Outfit Shots for providers that can't use them
@@ -106,6 +107,10 @@ All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
 - [x] `tsc`, `eslint` and `next build` all pass; the Impeccable detector finds nothing.
 - [x] End-to-end on the dev server with a temporary test account (since deleted): photo upload, photo check, Stylist, Nano Banana 2.1 Look (about 21 s and $0.034 to $0.042 each), saved Look, history, viewer.
 - [x] Impeccable finish review: verdict **ship** after two fix rounds. One fix (Looks drawn frameless on the paper) was later **reverted on purpose**: a white linen shirt test showed blending turns white garments paper-coloured and tints skin. Looks now show true to colour in the photo card.
+- [x] Look check (2026-11-10): `checkLook` in `lib/ai/jobs.ts` (job `lookCheck`, default `google/gemini-3.5-flash-lite`) compares each fresh Look with the Base Photo and the clothes; a failing Look is saved as a `failed` attempt (`look check: ...`, with its cost) and retried. On 19 labelled Looks (5 known swaps, 14 good) Gemini Flash Lite scored 19/19, Claude Haiku 18/19 (one good Look rejected). Adds about 6 to 9 s per Look. A check that errors lets the Look through.
+- [x] Favorites fixed (2026-11-10): `toggleFavorite` used a plain upsert (`ON CONFLICT DO UPDATE`), which needs an UPDATE grant `favorites` does not have, so every add failed with "permission denied for table favorites" and the heart reverted. Now insert-or-nothing (`ignoreDuplicates`); checked as the owner's account through the Data API.
+- [x] Screen changes (2026-11-10): "Past Looks" tab; "Try Style" pill on rows and "Try More Styles" plus heart under the Mirror; whole row opens the newest Look or makes the first one; Looks run in the background (several at once) with a row spinner, a Ready Blue dot and a toast; Base Photo dialog shows the current photo with "Delete this photo" (`deleteBasePhoto`). `tsc`, `eslint` and `next build` pass. **Not yet seen in a browser**: creating a temporary test account was blocked, so check on the dev server signed in as an owner.
+- [x] Look identity swap fixed (2026-11-10): with numbered images only, 4 of 7 Outfit Shot Looks put the User's clothes on the catalog model. With labelled images, all 8 reruns of those 4 Outfit Shots kept her face, hair, bracelet and background (Nano Banana 2.1, $0.34 total).
 - [x] Security review findings: Base Photo path traversal fixed. The daily-limit race (TOCTOU) is acknowledged; see Outstanding.
 
 ---
@@ -116,25 +121,22 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
 
 ### A. Owner setup (needs the owners; blocks real use)
 
-- [ ] **A1. Google sign-in for Supabase.**
-  1. Google Cloud Console: set up the OAuth consent screen (External, Testing; add both owners and the beta testers as test users).
-  2. Create an OAuth client ID (Web). Authorized redirect URI: `https://pvnowyixkadykcixoxws.supabase.co/auth/v1/callback`.
-  3. Supabase dashboard: Authentication, then Sign In / Providers, then Google. Enable it and paste the client ID and secret.
+- [x] **A1. Google sign-in for Supabase** (2026-11-09).
+  - Google Auth Platform in project `the-fitting-room-514208`: app "the fitting room", External, **Testing** (not published; only test users can sign in). Test users: `ivan.kyuchuko@gmail.com`, `sabryxie@gmail.com`.
+  - Web OAuth client "Supabase auth", redirect URI `https://pvnowyixkadykcixoxws.supabase.co/auth/v1/callback`.
+  - Supabase Google provider enabled with that client ID and secret. Google shows a secret only once; if it is lost, add a new secret on the client and paste it into Supabase.
+  - Checked: `/auth/v1/settings` reports Google on; `/auth/v1/authorize?provider=google` hands Google our client ID and callback with scopes `email profile`, and Google opens its sign-in page (no client or redirect error).
 
-  Done when "Continue with Google" lands on `/auth/callback` without an error.
-- [ ] **A2. Supabase auth URLs.** Under Authentication, then URL Configuration:
-  - Site URL: the production domain.
-  - Redirect URLs: `http://localhost:3000/**`, `https://*-ivan-kyu.vercel.app/**`, and the production domain plus `/**`.
+- [x] **A2. Supabase auth URLs** (2026-11-09). Hosted `fitting-room-db` now has:
+  - Site URL: `https://changing-room-app.vercel.app`
+  - Redirect URLs: `http://localhost:3000/**`, `https://*-ivan-kyu.vercel.app/**`, `https://changing-room-app.vercel.app/**`
 
-  Alternative: set `site_url` and `additional_redirect_urls` in `supabase/config.toml` and push with the CLI, but only with the owners' consent, since it changes the hosted project.
-- [ ] **A3. Invite the owners and testers.**
-  - `insert into invites (email, role) values ('<owner1>@gmail.com','admin'), ('<owner2>@gmail.com','admin');`
-  - Testers get `'user'`.
+  Applied with `supabase config push --project-ref pvnowyixkadykcixoxws` from a scratch copy of `config.toml` whose other values were first matched to the hosted ones, so the diff was only these two fields. **Never push the repo's `supabase/config.toml` as is**: it holds local-stack defaults and would reset these URLs and change hosted MFA, email confirmation, OTP and storage settings. Preview any push first; it prints a per-section diff before asking.
+- [x] **A3. Invite the owners** (2026-11-09). `ivan.kyuchuko@gmail.com` and `sabryxie@gmail.com` are on the Invite List as `admin`. (`vaka.stz@gmail.com` was dropped: Google refuses it as a test user, so it can't sign in while the app is in Testing.)
+  - Every new person must be added in two places: the Invite List and Google Auth Platform, then Audience, then Test users (project `the-fitting-room-514208`).
+  - Testers later: `insert into invites (email, role) values ('<tester>@gmail.com','user');`
   - Use the email of the Google account they sign in with.
-- [ ] **A4. Google Maps key.**
-  1. Enable **Places API (New)** (billing is required; there's a monthly free credit).
-  2. Create an API key restricted to that API.
-  3. Add `GOOGLE_MAPS_API_KEY` to `.env.local`. Add it to Vercel env only if the loader ever runs there.
+- [x] **A4. Google Maps key** (2026-11-09). Places API (New) enabled in Google Cloud project `the-fitting-room-514208` (EEA Terms of Service accepted, billing linked). Key `fitting-room store loader` is restricted to Places API (New), with no application restriction because the loader runs from a laptop. It is in `.env.local` only. Checked with a free IDs-only Text Search (200). Add it to Vercel env only if the loader ever runs there.
 - [ ] **A5. Supabase plan.** The free plan pauses after about a week idle, which breaks sign-in until someone resumes it. Decide whether to upgrade before beta testers join.
 - [ ] **A6. AI Gateway budget.** Set a spend limit or alert in the Vercel dashboard (AI Gateway). Each Look costs about $0.03 to $0.05; a loader run makes one AI check per candidate image.
 
@@ -145,11 +147,11 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
   2. Without `--dry-run` for Seseh, then Pererenan, then Canggu.
   3. Review in the app: Vibe Tags, thumbnails, muted versus ready Stores.
   4. Tune `checkCatalogImage` instructions in `lib/ai/jobs.ts` if bad images get through. Tune the queries in `scripts/load-stores.ts` if boutiques are missing.
-- [ ] **B2. Push and deploy.**
+- [x] **B2. Push and deploy** (2026-11-09). Pushed, merged as PR #1, production live at https://changing-room-app.vercel.app.
   1. Push `build/v1`.
   2. Check the Vercel preview: the build passes, Supabase env is set for Preview, and the AI Gateway works through OIDC on Vercel.
   3. Open a PR to `main`, merge, and confirm the production deploy.
-  4. Set the production domain (A2).
+  4. Set the production domain (A2, done).
 - [ ] **B3. Real-device QA:**
   - iOS Safari and Android Chrome: sheet drag and snap, backdrop blur performance (use a solid sheet as fallback if Android stutters), camera capture with the 5 s timer, front and back camera, safe areas, the installed home-screen app
   - desktop at 1280 to 1600 wide
@@ -171,7 +173,7 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
 - [ ] **C1. "Delete all my data"** (spec: Accounts; currently missing).
   - Account menu item with a two-tap confirm.
   - A server action that deletes the User's `private/<uid>/` files, Looks, favorites and profile, then the auth user (admin client), then signs out.
-- [ ] **C2. Old Base Photos pile up.** `/api/base-photo` saves the new path but never deletes the previous file. Delete the old `base_photo_path` file after a successful replace.
+- [x] **C2. Old Base Photos pile up.** Done 2026-11-10: `/api/base-photo` deletes the previous file after a successful replace.
 - [ ] **C3. More try-on providers** (ADR 0003), one file each, only when the owners want to test one:
   - Genlook API
   - Google Vertex Virtual Try-On
@@ -214,6 +216,6 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
 
 1. Read `CLAUDE.md`, then this file, then the last 20 lines of `PROJECT_MEMORY.md`.
 2. `nvm use` (Node 22), `npm install`, `vercel env pull .env.local --yes` (refreshes the OIDC token).
-3. Work on `build/v1` or a new branch from it.
+3. Work on a new branch from `main`.
 4. Verify with `npx tsc --noEmit && npx eslint . && npm run build`. For UI work, use the `impeccable` skill and look at the rendered page at 390x844 and 1440x900.
 5. Tick the item here and append one line per change to `PROJECT_MEMORY.md`.
