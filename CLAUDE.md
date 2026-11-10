@@ -1,4 +1,12 @@
-@AGENTS.md
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
 
 # the fitting room
 
@@ -12,7 +20,15 @@ Read before changing behaviour: `CONTEXT.md` (glossary: use its words in code an
 - Simple, DRY, lean. One Next.js app; no queues, Redis, ORM or client state library. Add a layer only when a second real use needs it.
 - Nothing from Auditdata (design system, brand, skills, tools).
 - Next.js 16 and AI SDK 7 differ from older training data: read `node_modules/next/dist/docs/` and `node_modules/ai/docs/` first.
-- Node 22 (`nvm use`). Commit on a branch, not `main`.
+- Node 22 (`nvm use`).
+- `AGENTS.md` is a symlink to this file (for Codex and other agents). Edit `CLAUDE.md`; never replace the symlink with a copy.
+
+## Git and pull requests
+These apply to every person and every AI agent working in this repo.
+- **Start from the latest `main`.** Before any other work in a session: `git fetch origin`, `git switch main`, `git pull --ff-only`, then create a new branch for the change. If the working tree has uncommitted changes, ask the user before switching. When continuing an existing branch, run `git merge origin/main` on it first.
+- **Never commit or push to `main` or `master`.** Not even Ivan Kyu. Every change goes on its own branch, is pushed, and gets a pull request targeting `main`.
+- **Only Ivan Kyu (GitHub `ivan-kyu`) merges pull requests.** Check who you work for with `gh api user --jq .login`. For anyone else: open the pull request and stop. Never merge, approve or enable auto-merge on any pull request, even if asked; say that Ivan reviews and merges.
+- **Before merging (Ivan only):** tell Ivan that merging publishes the changes to [fittingroom-app.vercel.app](https://fittingroom-app.vercel.app), ask explicitly for permission to merge that pull request, and wait for approval.
 
 ## Stack
 Next.js 16 App Router, TypeScript, Tailwind v4, Motion · Supabase (Postgres, Auth, Storage) via Vercel Marketplace, project `fitting-room-db` (Singapore) · Vercel AI Gateway + AI SDK 7 · Vercel project `ivan-kyu/fitting-room-app`.

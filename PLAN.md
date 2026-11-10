@@ -101,7 +101,7 @@ All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
   - flags `--area`, `--place`, `--dry-run`, `--help`
   - **never run against Google** (no key yet)
 - [x] `CLAUDE.md`, `README.md`, `PRODUCT.md`, design brief, spec, ADRs.
-- [x] `AGENTS.md` contains the project instructions and requires a pull request, a production deployment notice, and explicit approval before merging.
+- [x] `CLAUDE.md` holds the project instructions (`AGENTS.md` is a symlink to it): start from the latest `main`, never commit to `main`, pull requests only, and only Ivan merges (after a production notice and explicit approval).
 
 ### 2.4 Verified
 
@@ -217,6 +217,6 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
 
 1. Read `CLAUDE.md`, then this file, then the last 20 lines of `PROJECT_MEMORY.md`.
 2. `nvm use` (Node 22), `npm install`, `vercel env pull .env.local --yes` (refreshes the OIDC token).
-3. Work on a new branch from `main`.
+3. Pull the latest `main` and work on a new branch from it (see Git and pull requests in `CLAUDE.md`).
 4. Verify with `npx tsc --noEmit && npx eslint . && npm run build`. For UI work, use the `impeccable` skill and look at the rendered page at 390x844 and 1440x900.
 5. Tick the item here and append one line per change to `PROJECT_MEMORY.md`.
