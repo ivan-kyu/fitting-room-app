@@ -5,7 +5,7 @@ Find your kind of store in Canggu, Pererenan and Seseh, and see yourself in its 
 ## Run it
 
 1. Node 22 (`nvm use`), then `npm install`.
-2. `vercel link` (project `ivan-kyu/changing-room-app`) and `vercel env pull .env.local --yes`.
+2. `vercel link` (project `ivan-kyu/fitting-room-app`) and `vercel env pull .env.local --yes`.
 3. `npm run dev` and open http://localhost:3000.
 
 Sign-in is Google only and invite-only: add an email to the `invites` table first (see `CLAUDE.md`).

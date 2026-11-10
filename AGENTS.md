@@ -25,7 +25,7 @@ Read before changing behaviour: `CONTEXT.md` (glossary: use its words in code an
 - Before merging a pull request, tell the user that merging will publish the changes to [fittingroom-app.vercel.app](https://fittingroom-app.vercel.app). Ask explicitly for permission to merge that pull request and wait for the user’s approval.
 
 ## Stack
-Next.js 16 App Router, TypeScript, Tailwind v4, Motion · Supabase (Postgres, Auth, Storage) via Vercel Marketplace, project `fitting-room-db` (Singapore) · Vercel AI Gateway + AI SDK 7 · Vercel project `ivan-kyu/changing-room-app`.
+Next.js 16 App Router, TypeScript, Tailwind v4, Motion · Supabase (Postgres, Auth, Storage) via Vercel Marketplace, project `fitting-room-db` (Singapore) · Vercel AI Gateway + AI SDK 7 · Vercel project `ivan-kyu/fitting-room-app`.
 
 ## Map
 - `app/page.tsx`: loads everything for the signed-in User, renders `components/fitting-room.tsx` (the one screen: header, Mirror, Sheet with Stores / Favorites / Looks).

@@ -14,8 +14,8 @@ Last updated: 2026-11-10.
 
 | What | Where |
 |---|---|
-| Git | GitHub `ivan-kyu/changing-room-app`. `main` holds v1 (PR #1 merged). Work on a short branch from `main`, one PR per change. |
-| Vercel | Team "Ivan's Space" (`ivan-kyu`, hobby). Project `changing-room-app` (`prj_uC3FAvtAYJb9Nnq50zu9m0kt9WTz`), GitHub connected. Production: https://changing-room-app.vercel.app. Previews: `https://*-ivan-kyu.vercel.app`. |
+| Git | GitHub `ivan-kyu/fitting-room-app`. `main` holds v1 (PR #1 merged). Work on a short branch from `main`, one PR per change. |
+| Vercel | Team "Ivan's Space" (`ivan-kyu`, hobby). Project `fitting-room-app` (`prj_uC3FAvtAYJb9Nnq50zu9m0kt9WTz`), GitHub connected. Production: https://fittingroom-app.vercel.app. Previews: `https://*-ivan-kyu.vercel.app`. |
 | Supabase | Resource `fitting-room-db`, free plan, region Singapore (`sin1`), project ref `pvnowyixkadykcixoxws`. Installed through the Vercel Marketplace; keys live in Vercel env and `.env.local`. The local CLI is linked to a different project, so always pass `--project-ref pvnowyixkadykcixoxws` (or `--db-url`). |
 | Google Cloud | Project `the-fitting-room-514208` on the owner's personal Google account (`ivan.kyuchuko@gmail.com`), billed to "My Billing Account 1". Places API (New) key `fitting-room store loader`, restricted to that one API, lives only in `.env.local` as `GOOGLE_MAPS_API_KEY`. The Google OAuth client for A1 belongs here too. |
 | AI | Vercel AI Gateway, authenticated by `VERCEL_OIDC_TOKEN` (local token expires after about 12 h: `vercel env pull .env.local --yes`). Billed to the Vercel team's gateway balance. |
@@ -128,9 +128,9 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
   - Supabase Google provider enabled with that client ID and secret. Google shows a secret only once; if it is lost, add a new secret on the client and paste it into Supabase.
   - Checked: `/auth/v1/settings` reports Google on; `/auth/v1/authorize?provider=google` hands Google our client ID and callback with scopes `email profile`, and Google opens its sign-in page (no client or redirect error).
 
-- [x] **A2. Supabase auth URLs** (2026-11-09). Hosted `fitting-room-db` now has:
-  - Site URL: `https://changing-room-app.vercel.app`
-  - Redirect URLs: `http://localhost:3000/**`, `https://*-ivan-kyu.vercel.app/**`, `https://changing-room-app.vercel.app/**`
+- [x] **A2. Supabase auth URLs** (2026-11-09, moved to the new domain 2026-11-10). Hosted `fitting-room-db` now has:
+  - Site URL: `https://fittingroom-app.vercel.app`
+  - Redirect URLs: `http://localhost:3000/**`, `https://*-ivan-kyu.vercel.app/**`, `https://fittingroom-app.vercel.app/**`, `https://changing-room-app.vercel.app/**` (old domain, still served by Vercel; kept so old links sign in)
 
   Applied with `supabase config push --project-ref pvnowyixkadykcixoxws` from a scratch copy of `config.toml` whose other values were first matched to the hosted ones, so the diff was only these two fields. **Never push the repo's `supabase/config.toml` as is**: it holds local-stack defaults and would reset these URLs and change hosted MFA, email confirmation, OTP and storage settings. Preview any push first; it prints a per-section diff before asking.
 - [x] **A3. Invite the owners** (2026-11-09). `ivan.kyuchuko@gmail.com` and `sabryxie@gmail.com` are on the Invite List as `admin`. (`vaka.stz@gmail.com` was dropped: Google refuses it as a test user, so it can't sign in while the app is in Testing.)
@@ -148,7 +148,7 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
   2. Without `--dry-run` for Seseh, then Pererenan, then Canggu.
   3. Review in the app: Vibe Tags, thumbnails, muted versus ready Stores.
   4. Tune `checkCatalogImage` instructions in `lib/ai/jobs.ts` if bad images get through. Tune the queries in `scripts/load-stores.ts` if boutiques are missing.
-- [x] **B2. Push and deploy** (2026-11-09). Pushed, merged as PR #1, production live at https://changing-room-app.vercel.app.
+- [x] **B2. Push and deploy** (2026-11-09). Pushed, merged as PR #1, production live at https://fittingroom-app.vercel.app.
   1. Push `build/v1`.
   2. Check the Vercel preview: the build passes, Supabase env is set for Preview, and the AI Gateway works through OIDC on Vercel.
   3. Open a PR to `main`, merge, and confirm the production deploy.
