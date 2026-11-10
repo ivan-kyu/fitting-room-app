@@ -15,7 +15,7 @@ Read before changing behaviour: `CONTEXT.md` (glossary: use its words in code an
 - Node 22 (`nvm use`). Commit on a branch, not `main`.
 
 ## Stack
-Next.js 16 App Router, TypeScript, Tailwind v4, Motion · Supabase (Postgres, Auth, Storage) via Vercel Marketplace, project `fitting-room-db` (Singapore) · Vercel AI Gateway + AI SDK 7 · Vercel project `ivan-kyu/changing-room-app`.
+Next.js 16 App Router, TypeScript, Tailwind v4, Motion · Supabase (Postgres, Auth, Storage) via Vercel Marketplace, project `fitting-room-db` (Singapore) · Vercel AI Gateway + AI SDK 7 · Vercel project `ivan-kyu/fitting-room-app`.
 
 ## Map
 - `app/page.tsx`: loads everything for the signed-in User, renders `components/fitting-room.tsx` (the one screen: header, Mirror, Sheet with Stores / Favorites / Looks).

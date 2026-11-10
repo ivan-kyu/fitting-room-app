@@ -5,7 +5,7 @@ Append-only log: one line per change, newest at the bottom. Format: `YYYY-MM-DD 
 - 2026-11-09 · planning · Grilling session: PoC scope, glossary in CONTEXT.md, spec in docs/spec-v1.md, ADR 0001 (ignore licensing for the PoC).
 - 2026-11-09 · decision · Supabase for database, auth and storage (ADR 0002); Look maker behind a try-on provider adapter, other AI jobs through the AI Gateway (ADR 0003).
 - 2026-11-09 · design · PRODUCT.md and docs/design-brief.md; owner-pinned reference world; direction contract in .impeccable/surfaces/app-page-tsx.md.
-- 2026-11-09 · infra · Next.js 16 app scaffolded on Node 22; Vercel project ivan-kyu/changing-room-app linked; Supabase fitting-room-db (free, Singapore) provisioned via Marketplace.
+- 2026-11-09 · infra · Next.js 16 app scaffolded on Node 22; Vercel project ivan-kyu/fitting-room-app linked; Supabase fitting-room-db (free, Singapore) provisioned via Marketplace.
 - 2026-11-09 · db · Initial migration: invites, profiles, stores, catalog_entries, favorites, looks with RLS; buckets catalog (public) and private (per-User). Advisors clean.
 - 2026-11-09 · app · One-screen UI (Mirror, spring sheet, Stores/Favorites/Looks), Base Photo flow, Look viewer, Admin Model settings, sign-in with Invite List (ec144f8).
 - 2026-11-09 · ai · Per-job model config; defaults Nano Banana 2.1 for Looks, Claude Haiku 5.5 for checks and Stylist (ec144f8).
@@ -17,9 +17,10 @@ Append-only log: one line per change, newest at the bottom. Format: `YYYY-MM-DD 
 - 2026-11-09 · design · DESIGN.md and .impeccable/design.json recorded from the shipped build (True Colour Rule for Looks).
 - 2026-11-09 · docs · PLAN.md (done and outstanding) and this log added; CLAUDE.md points to both.
 - 2026-11-09 · docs · PLAN.md gains C11 (move inline shadows into tokens, settle hairline alphas) from the documenter's notes.
-- 2026-11-09 · setup · B2 done (PR #1 merged, production at changing-room-app.vercel.app); A2 Supabase Site URL and redirect URLs set; A3 both owners invited as admin; A4 Places API (New) key in Google Cloud project the-fitting-room-514208, restricted, in .env.local only.
+- 2026-11-09 · setup · B2 done (PR #1 merged, production at fittingroom-app.vercel.app); A2 Supabase Site URL and redirect URLs set; A3 both owners invited as admin; A4 Places API (New) key in Google Cloud project the-fitting-room-514208, restricted, in .env.local only.
 - 2026-11-09 · setup · A1 Google sign-in: OAuth consent (External, Testing) and Web client in the-fitting-room-514208, Supabase Google provider on; owners are ivan.kyuchuko@gmail.com and sabryxie@gmail.com (vaka.stz@gmail.com refused by Google as a test user, removed).
 - 2026-11-10 · fix · Look identity swap: Outfit Shots made the model dress the catalog model in the User's clothes (4 of 7). lib/ai/try-on.ts now sends a role label before each image (PERSON PHOTO / CLOTHES n); 8 of 8 reruns correct.
 - 2026-11-10 · fix · Look check (Gemini Flash Lite, 19/19 on labelled Looks) retries any Look that is not her in the new clothes; Look backdrop #F7EDE4; Favorites failed on upsert (no UPDATE grant), now insert-or-nothing; old Base Photo deleted on replace (C2).
 - 2026-11-10 · ui · Past Looks tab; Try Style / Try More Styles pills; row tap opens newest Look or makes the first; background Looks with spinner, blue dot (owner-approved hue) and toast; Base Photo dialog shows the photo and can delete it. Browser check still pending (test account creation was blocked).
 - 2026-11-10 · docs · Copied project instructions into AGENTS.md and added a PR-only workflow with explicit approval before merging to production.
+- 2026-11-10 · infra · Renamed changing-room-app to fitting-room-app (GitHub repo, Vercel project, docs, supabase/config.toml project_id); production is fittingroom-app.vercel.app. Supabase Site URL moved there and added to redirect URLs (old domain kept in the list). Vercel Git link followed the repo rename on its own.
