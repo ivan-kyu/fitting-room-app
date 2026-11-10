@@ -6,7 +6,7 @@ Living tracker for the PoC. **Fresh sessions start here**, after `CLAUDE.md`.
 - Keep the vocabulary from `CONTEXT.md` (Store, Catalog, Garment, Outfit Shot, Outfit, Look, Mirror, Base Photo, Stylist, Try-on Ready, Vibe Tags, Admin, Invite List).
 - Owner rules: simple, DRY, lean; nothing from Auditdata; commit on a branch, never straight to `main`.
 
-Last updated: 2026-11-09.
+Last updated: 2026-11-10.
 
 ---
 
@@ -101,6 +101,7 @@ All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
   - flags `--area`, `--place`, `--dry-run`, `--help`
   - **never run against Google** (no key yet)
 - [x] `CLAUDE.md`, `README.md`, `PRODUCT.md`, design brief, spec, ADRs.
+- [x] `AGENTS.md` contains the project instructions and requires a pull request, a production deployment notice, and explicit approval before merging.
 
 ### 2.4 Verified
 
