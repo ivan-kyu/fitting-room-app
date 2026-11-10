@@ -24,3 +24,5 @@ Append-only log: one line per change, newest at the bottom. Format: `YYYY-MM-DD 
 - 2026-11-10 · ui · Past Looks tab; Try Style / Try More Styles pills; row tap opens newest Look or makes the first; background Looks with spinner, blue dot (owner-approved hue) and toast; Base Photo dialog shows the photo and can delete it. Browser check still pending (test account creation was blocked).
 - 2026-11-10 · docs · Copied project instructions into AGENTS.md and added a PR-only workflow with explicit approval before merging to production.
 - 2026-11-10 · infra · Renamed changing-room-app to fitting-room-app (GitHub repo, Vercel project, docs, supabase/config.toml project_id); production is fittingroom-app.vercel.app. Supabase Site URL moved there and added to redirect URLs (old domain kept in the list). Vercel Git link followed the repo rename on its own.
+- 2026-11-10 · docs · CLAUDE.md is the one instructions file; AGENTS.md is a symlink to it (next dev writes its block through the symlink).
+- 2026-11-10 · docs · Git rules in CLAUDE.md: every session starts from the latest main, nobody commits to main, everyone opens PRs, only Ivan (ivan-kyu) merges.
