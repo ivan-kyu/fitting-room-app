@@ -74,7 +74,7 @@ _Avoid_: Randomizer, recommender, picker
 
 **Look**:
 An AI image of the User, built from their original photo, wearing one Outfit from one Store. Every Look is kept automatically in the User's Looks (the "Past Looks" tab) until they delete it. Every Look starts from the current Base Photo, never from an earlier Look.
-_Avoid_: Style, variation, generation, render, try-on result, history item. Exception, by owner choice (2026-11-10): the buttons that make a Look read "Try Style" (Store row) and "Try More Styles" (under the Mirror). Everywhere else, including code, it is a Look.
+_Avoid_: Style, variation, generation, render, try-on result, history item. Exception, by owner choice (2026-11-10, buttons reworked 2026-11-13): the refresh button under the Mirror is labelled "Try another style" for screen readers. Everywhere else, including code, it is a Look.
 
 **Look check**:
 An AI check of each fresh Look before the User sees it: it must show the woman from her Base Photo, wearing the Outfit. A Look that fails counts as a failed attempt and is retried.

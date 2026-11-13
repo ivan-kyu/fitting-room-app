@@ -21,11 +21,11 @@ export function AccountMenu({ me, onRetake, onClose }: { me: Me; onRetake: () =>
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -8, scale: 0.97 }}
         transition={{ type: "spring", stiffness: 480, damping: 32 }}
-        className="absolute right-4 top-[60px] z-40 w-[min(calc(100vw-2rem),380px)] origin-top-right rounded-[20px] bg-paper-2/90 p-2 shadow-float backdrop-blur-xl lg:right-8"
+        className="absolute right-4 top-[60px] z-40 w-[min(calc(100vw-2rem),380px)] origin-top-right rounded-[20px] bg-paper-2/80 px-2.5 pb-1 pt-2.5 shadow-float backdrop-blur-[2px] lg:right-8"
       >
         {view === "menu" ? (
           <div>
-            <p className="truncate px-3 pb-2 pt-2 text-[12.5px] text-ink-soft">{me.email}</p>
+            <p className="truncate px-[11px] pb-1 pt-3 text-[13px] text-ink-soft">{me.email}</p>
             <MenuItem onClick={onRetake}>{me.basePhotoUrl ? "Your photo" : "Add your photo"}</MenuItem>
             {me.isAdmin && <MenuItem onClick={() => setView("models")}>Model settings</MenuItem>}
             <form action={signOut}>
@@ -42,7 +42,7 @@ export function AccountMenu({ me, onRetake, onClose }: { me: Me; onRetake: () =>
 
 function MenuItem({ children, onClick, type = "button" }: { children: React.ReactNode; onClick?: () => void; type?: "button" | "submit" }) {
   return (
-    <button type={type} onClick={onClick} className="block w-full rounded-xl px-3 py-3 text-left font-display text-[22px] leading-none hover:bg-ink/5">
+    <button type={type} onClick={onClick} className="block w-full rounded-xl px-[11px] py-[11px] text-left font-display text-[26px] leading-none tracking-[-0.01em] transition-colors hover:bg-ink/5">
       {children}
     </button>
   );

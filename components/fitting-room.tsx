@@ -3,8 +3,8 @@
 import { AnimatePresence, motion, MotionConfig, useMotionValue } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { toggleFavorite } from "@/app/actions";
-import { AREAS, isTryOnReady, type LookView, type StoreView } from "@/lib/domain";
+import { deleteLook, toggleFavorite } from "@/app/actions";
+import { AREAS, areaName, isTryOnReady, type LookView, type StoreView } from "@/lib/domain";
 import { AccountMenu, type Me } from "./account-menu";
 import { BasePhotoFlow } from "./base-photo-flow";
 import { CameraIcon, ChevronDownIcon, PinIcon } from "./icons";
@@ -38,13 +38,14 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
   const [here, setHere] = useState<Coords | null>(null);
   const [photoFlow, setPhotoFlow] = useState<{ thenTry?: StoreView } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [areaOpen, setAreaOpen] = useState(false);
   const [viewing, setViewing] = useState<LookView | null>(null);
   /** Set once she adds, replaces or deletes her photo here; undefined means the one the page loaded with. */
   const [photo, setPhoto] = useState<string | null | undefined>(undefined);
   const basePhotoUrl = photo === undefined ? me.basePhotoUrl : photo;
   /** Stores with a Look being made right now (several can run at once). */
   const [making, setMaking] = useState<Set<string>>(() => new Set());
-  /** Stores with a finished Look she has not opened yet: the blue dot. */
+  /** Stores with a finished Look she has not opened yet: the ready dot. */
   const [unseen, setUnseen] = useState<Set<string>>(() => new Set());
   const [toast, setToast] = useState<Toast | null>(null);
 
@@ -79,14 +80,53 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
 
   const showMirror = () => setSnap((s) => (s === "full" ? "half" : s));
 
-  /** Show a Look in the Mirror; opening it clears its Store's blue dot. */
+  /** The logo: back to the view she first signs in to (all of Bali, Stores tab, empty Mirror). */
+  function goHome() {
+    setTab("stores");
+    setArea("all");
+    setSnap("half");
+    setMirror({ kind: "idle" });
+    setMenuOpen(false);
+    setAreaOpen(false);
+  }
+
+  /** All her Looks oldest first, for stepping left and right in the Mirror. */
+  const timeline = useMemo(() => [...looks].reverse(), [looks]);
+
+  /** A deleted Look leaves the lists; if it was in the Mirror, her next older Look (else newer) takes its place. */
+  function forgetLook(look: LookView) {
+    setLooks((l) => l.filter((x) => x.id !== look.id));
+    if (mirror.kind !== "look" || mirror.look.id !== look.id) return;
+    const at = timeline.findIndex((l) => l.id === look.id);
+    const next = timeline[at - 1] ?? timeline[at + 1];
+    const store = next && storeById.get(next.storeId);
+    if (next && store) showLook(store, next);
+    else setMirror({ kind: "idle" });
+  }
+
+  async function removeLook(look: LookView) {
+    try {
+      await deleteLook(look.id);
+      forgetLook(look);
+    } catch {
+      setToast({ id: Date.now(), text: "That look didn’t delete. Try again." });
+    }
+  }
+
+  /** Tabs: a tap on a collapsed sheet also raises it to its default half height. */
+  function pickTab(next: Tab) {
+    setTab(next);
+    setSnap((s) => (s === "peek" ? "half" : s));
+  }
+
+  /** Show a Look in the Mirror; opening it clears its Store's ready dot. */
   function showLook(store: StoreView, look: LookView) {
     setMirror({ kind: "look", store, look });
     setUnseen((s) => toggled(s, store.id, false));
     showMirror();
   }
 
-  /** Make a new Look from a Store. It runs in the background: the row spins, then shows a blue dot and a toast. */
+  /** Make a new Look from a Store. It runs in the background: the row spins, then shows a ready dot and a toast. */
   async function tryOn(store: StoreView, photoUrl = basePhotoUrl) {
     if (!photoUrl) return setPhotoFlow({ thenTry: store });
     setMirror({ kind: "making", store });
@@ -98,7 +138,7 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
     const watching = (m: MirrorState) => m.kind === "making" && m.store.id === store.id;
     const fogged = () => {
       setMirror((m) => (watching(m) ? { kind: "fogged", store } : m));
-      setToast({ id: Date.now(), text: `The mirror fogged up at ${store.name}.` });
+      setToast({ id: Date.now(), text: `Your ${store.name} look failed. Try again.` });
     };
     try {
       const res = await fetch("/api/looks", { method: "POST", body: JSON.stringify({ storeId: store.id }) });
@@ -149,28 +189,33 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
     here,
     onToggleFavorite: heart,
     onOpen: openStore,
-    onTry: (s: StoreView) => void tryOn(s),
   };
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative h-dvh overflow-hidden lg:grid lg:grid-cols-[1fr_min(460px,40vw)] lg:grid-rows-[auto_minmax(0,1fr)]">
         <header className="relative z-20 flex h-16 items-center gap-3 px-4 lg:col-span-2 lg:px-8">
-          <p className="font-display text-[clamp(1.6rem,7.4vw,2rem)] leading-none tracking-[-0.03em]">the fitting room</p>
-          <span className="h-6 w-px bg-ink/60" aria-hidden />
-          <label className="relative flex items-center gap-1 text-[14px]">
+          <button
+            type="button"
+            onClick={goHome}
+            aria-label="the fitting room: back to the start"
+            className="shrink-0 whitespace-nowrap font-display text-[clamp(1.6rem,7.4vw,2rem)] leading-none tracking-[-0.03em]"
+          >
+            the fitting room
+          </button>
+          <span className="h-6 w-px shrink-0 bg-ink/60" aria-hidden />
+          <button
+            type="button"
+            onClick={() => setAreaOpen((o) => !o)}
+            aria-haspopup="listbox"
+            aria-expanded={areaOpen}
+            aria-label={`Area: ${area === "all" ? "all of Bali" : areaName(area)}`}
+            className="flex h-11 shrink-0 items-center gap-1 whitespace-nowrap text-[14px]"
+          >
             <PinIcon size={15} />
-            <span>{area === "all" ? "Bali" : AREAS.find((a) => a.id === area)?.name}</span>
-            <ChevronDownIcon size={16} className="text-ink-soft" />
-            <select value={area} onChange={(e) => setArea(e.target.value)} aria-label="Area" className="absolute inset-0 cursor-pointer opacity-0">
-              <option value="all">All of Bali</option>
-              {AREAS.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
+            {area === "all" ? "Bali" : areaName(area)}
+            <ChevronDownIcon size={16} className={`text-ink-soft transition-transform duration-200 ${areaOpen ? "rotate-180" : ""}`} />
+          </button>
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
@@ -186,8 +231,20 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
           </button>
           <span className="absolute inset-x-4 bottom-0 h-px bg-ink/70 lg:inset-x-8" aria-hidden />
           <AnimatePresence>
+            {areaOpen && (
+              <AreaMenu
+                key="area"
+                area={area}
+                onPick={(id) => {
+                  setArea(id);
+                  setAreaOpen(false);
+                }}
+                onClose={() => setAreaOpen(false)}
+              />
+            )}
             {menuOpen && (
               <AccountMenu
+                key="account"
                 me={{ ...me, basePhotoUrl }}
                 onClose={() => setMenuOpen(false)}
                 onRetake={() => {
@@ -203,11 +260,16 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
           sheetY={sheetY}
           basePhotoUrl={basePhotoUrl}
           state={mirror}
+          looks={timeline}
           favoriteIds={favorites}
           onToggleFavorite={heart}
           onAnother={(store) => void tryOn(store)}
-          onOpenLook={setViewing}
-          onAddPhoto={() => setPhotoFlow({})}
+          onStep={(look) => {
+            const store = storeById.get(look.storeId);
+            if (store) showLook(store, look);
+          }}
+          onShare={setViewing}
+          onDelete={(look) => void removeLook(look)}
         />
 
         <AnimatePresence>
@@ -238,7 +300,7 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
           {toast?.text}
         </p>
 
-        <Sheet y={sheetY} snap={snap} onSnap={setSnap} top={<Tabs tab={tab} onTab={setTab} favorites={favorites.size} looks={looks.length} />}>
+        <Sheet y={sheetY} snap={snap} onSnap={setSnap} top={<Tabs tab={tab} onTab={pickTab} favorites={favorites.size} looks={looks.length} />}>
           {tab === "stores" && (
             <>
               {!here && sorted.length > 1 && (
@@ -291,6 +353,7 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
             <BasePhotoFlow
               userId={me.id}
               current={basePhotoUrl}
+              canDelete={me.isAdmin}
               onClose={() => setPhotoFlow(null)}
               onDeleted={() => {
                 setPhoto(null);
@@ -314,8 +377,7 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
               store={storeById.get(viewing.storeId)}
               onClose={() => setViewing(null)}
               onDeleted={() => {
-                setLooks((l) => l.filter((x) => x.id !== viewing.id));
-                if (mirror.kind === "look" && mirror.look.id === viewing.id) setMirror({ kind: "idle" });
+                forgetLook(viewing);
                 setViewing(null);
               }}
             />
@@ -323,6 +385,43 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
         </AnimatePresence>
       </div>
     </MotionConfig>
+  );
+}
+
+/** The area picker under the pin: a plain paper card of four choices. */
+function AreaMenu({ area, onPick, onClose }: { area: string; onPick: (id: string) => void; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const choices: [string, string][] = [["all", "All of Bali"], ...AREAS.map((a): [string, string] => [a.id, a.name])];
+  return (
+    <>
+      <button type="button" aria-label="Close area menu" tabIndex={-1} onClick={onClose} className="fixed inset-0 z-30 cursor-default" />
+      <motion.ul
+        role="listbox"
+        aria-label="Area"
+        initial={{ opacity: 0, y: -6, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: -6, scale: 0.98 }}
+        transition={{ type: "spring", stiffness: 480, damping: 32 }}
+        className="absolute right-4 top-[54px] z-40 w-[220px] origin-top rounded-[14px] bg-paper-2 py-2 shadow-float lg:right-8"
+      >
+        {choices.map(([id, name]) => (
+          <li key={id} role="option" aria-selected={area === id}>
+            <button
+              type="button"
+              autoFocus={area === id}
+              onClick={() => onPick(id)}
+              className="flex h-11 w-full items-center px-[13px] text-left text-[14px] transition-colors hover:bg-ink/[0.05] focus-visible:bg-ink/[0.06] focus-visible:outline-none!"
+            >
+              {name}
+            </button>
+          </li>
+        ))}
+      </motion.ul>
+    </>
   );
 }
 

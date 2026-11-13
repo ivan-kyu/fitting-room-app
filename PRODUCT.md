@@ -50,7 +50,7 @@ Not a store directory and not a generic AI outfit generator: every Look is built
 
 - Name: **the fitting room**, written lowercase.
 - Binding visual reference chosen by the owners: `docs/reference/mobile-reference.jpeg`. Keep its layout (wordmark header, full-height figure as the Mirror, display headline, store rows in a bottom sheet), its colour palette, its iOS-style translucent bottom sheet with shadow, smooth spring animation with bounce, and the heart on each Store row.
-- Voice: quiet editorial. Short, calm, a little poetic. Examples: "Find your kind of store." and "The mirror fogged up. Try again?"
+- Voice: quiet editorial. Short, calm, a little poetic. Examples: "Try Bali stores on you." and "Click the store to try on." Plain beats clever when something goes wrong: "Failed, try again." (Figma review, 2026-11-13).
 - No assets, design system or branding from the owners' employer.
 
 ## Evidence on Hand

@@ -7,8 +7,8 @@
   --color-ink: #33190f;
   --color-ink-soft: #6b4a3c;
   --color-rule: rgb(51 25 15 / 0.16);
-  /* The one hue outside ink and paper (owner request): the "new Look ready" dot. */
-  --color-ready: #0a7aff;
+  /* The one hue outside ink and paper (owner request): the "new Look ready" dot. Warm red from the 2026-11-13 Figma review. */
+  --color-ready: #e04d4f;
 
   --font-display: var(--font-instrument-serif), "Times New Roman", serif;
   --font-mono: var(--font-courier-prime), ui-monospace, monospace;
@@ -18,6 +18,11 @@
   --shadow-float: 0 10px 30px -8px rgb(51 25 15 / 0.28), 0 2px 6px rgb(51 25 15 / 0.08);
 
   --animate-sweep: sweep 2.4s var(--ease-out-expo) infinite;
+  /* The photo on screen gently flashes while the next one loads or a Look is made. */
+  --animate-breathe: breathe 1.6s ease-in-out infinite;
+  @keyframes breathe {
+    50% { opacity: 0.55; }
+  }
   @keyframes sweep {
     from { background-position: 160% 0; }
     to { background-position: -60% 0; }

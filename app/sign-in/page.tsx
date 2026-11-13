@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { TryOnLoop } from "@/components/try-on-loop";
 import { signInWithGoogle } from "../actions";
 
 const ERRORS: Record<string, string> = {
@@ -15,18 +15,11 @@ export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
       <p className="border-b border-ink pb-4 font-display text-[30px] leading-none tracking-[-0.02em]">the fitting room</p>
 
       <div className="relative mt-4 min-h-0 flex-1">
-        <Image
-          src="/mirror-placeholder.webp"
-          alt=""
-          fill
-          priority
-          sizes="(max-width: 448px) 100vw, 448px"
-          className="object-contain mix-blend-multiply"
-        />
+        <TryOnLoop />
       </div>
 
       <h1 className="mt-2 text-balance text-center font-display text-[clamp(2.75rem,12vw,3.5rem)] leading-[0.95] tracking-[-0.03em]">
-        Find your kind of store.
+        Try Bali stores on you.
       </h1>
       <p className="mx-auto mt-3 max-w-[32ch] text-center text-[14px] leading-snug text-ink-soft">
         Boutiques in Canggu, Pererenan and Seseh, tried on you before you ride over.

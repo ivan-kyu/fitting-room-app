@@ -13,10 +13,10 @@ A non-commercial proof of concept for two Admins and a few invited Users. Proves
 - **Website rule:** own domain or shop platform (Shopify, Wix, Squarespace, WooCommerce...). Instagram, Facebook, WhatsApp and marketplace links do not count. A link-in-bio page (Linktree etc.) is followed once; if it leads to a real Website, that counts.
 - **No rating or review filter.**
 - **One physical shop is one Store.** Branches of the same label are separate Stores with separate Catalogs.
-- **Row:** photo, name, Area pin, distance (when known), two Vibe Tags, heart, randomize button.
+- **Row:** photo, name, Area pin, distance (when known), two Vibe Tags, heart. No button: tapping the row makes a Look, or shows her newest one from that Store (Figma review, 2026-11-13).
 - **Row photo, first match wins:** the most representative Catalog entry (Outfit Shot of a person preferred), the Website's share image, a Google Maps photo.
 - **Order:** Try-on Ready Stores first. Within each group: distance if the User allowed location, else Area (Canggu, Pererenan, Seseh) then name. Location is requested when the list first opens, never at launch.
-- **Thin Catalogs:** Stores with fewer than 3 entries are listed muted, keep the heart, show "no try-on yet", and have no randomize button.
+- **Thin Catalogs:** Stores with fewer than 3 entries are listed muted, keep the heart, show "no try-on yet", and tapping them makes no Look.
 
 ## Catalog
 
@@ -29,30 +29,30 @@ A non-commercial proof of concept for two Admins and a few invited Users. Proves
 
 ## Base Photo
 
-- **Entry points:** the round Base Photo button in the header, or tapping randomize without a Base Photo.
+- **Entry points:** the round Base Photo button in the header, or tapping a Store without a Base Photo. Browsing comes first; the photo is asked for on the first try.
 - **Capture:** camera with a 5-second timer and body-outline guide, or choose from library.
 - **Photo check (AI):**
   - Block: not exactly one person; head to feet not in frame; not standing and facing the camera.
   - Warn (User may keep it): arms or torso covered, poor light or blur, loose clothing.
   - Flag: appears under 18. Such a Base Photo never receives swimwear, Garment or Outfit Shot.
-- **One Base Photo per User.** Replacing it does not change existing Looks.
+- **One Base Photo per User.** Replacing it does not change existing Looks. Users only replace it; Admins can also delete it (one tap) to test the photo-less flow.
 
 ## Looks
 
 - **Stylist (AI)** picks the Outfit: one Outfit Shot; or one dress, one-piece, set or swimwear Garment; or a top plus a bottom; optionally plus outerwear. Never repeats an Outfit for that User and Store until all are used. Respects the under-18 swimwear rule and the selected Look model's capabilities (for example, Garments only when the model cannot use Outfit Shots).
 - **Always built from the original Base Photo**, never from a previous Look.
-- **In the Mirror:** the sheet springs down to peek, a shimmer runs over the Base Photo, the Look cross-fades in. Overlay: Store name, randomize again, tap for full screen.
-- **Failure handling:** retry the same Outfit once, then the Stylist picks a different Outfit and tries once more, then "The mirror fogged up. Try again?" with the Base Photo kept in place. Failed attempts do not count toward the daily limit but are logged with cost. A Catalog entry refused twice by a model is skipped for that model.
+- **In the Mirror:** the sheet springs down to peek, a shimmer runs over the Base Photo, the Look cross-fades in. Overlay: Store name, then three round buttons: share (opens the full-screen Look), refresh for another Look (it spins and is disabled while a Look is made), the heart. Tapping the left or right half of the photo steps to her older or newer Look across every Store (the caption follows the Store); no position indicator. While the next image loads (or a new Look is made) the current photo stays on screen, gently flashing under the shimmer, and is replaced only once the new image has loaded; the Looks either side are preloaded. Without a Base Photo (deleted) her past Looks still show in the Mirror; making a new one opens the Base Photo flow first.
+- **Failure handling:** retry the same Outfit once, then the Stylist picks a different Outfit and tries once more, then "Failed, try again." with a Try again button and the Base Photo kept in place. Failed attempts do not count toward the daily limit but are logged with cost. A Catalog entry refused twice by a model is skipped for that model.
 - **Kept automatically.** Each Look records its Store, Outfit entries, provider, model, duration and cost.
 - **Generation finishes server-side** even if the User leaves; the Look then appears in Looks.
-- **Looks list:** grid newest first, Store filter chips. Tapping a Look puts it in the Mirror. Full-screen view shows Store, Area, date and Outfit thumbnails (linking to product pages when from the Website); actions: open Store, delete, save or share.
+- **Looks list:** grid newest first; each tile shows only the Store name (no filter, no date). Tapping a Look puts it in the Mirror. Full-screen view shows Store, Area, date and Outfit thumbnails (linking to product pages when from the Website); actions: Website, Navigate to store (the Store's Google Maps page, `stores.maps_url`, else its coordinates), delete, save or share.
 - **Daily limit:** 30 Looks per User per day; Admins unlimited.
 
 ## Navigation and layout
 
 - **One screen.** The Mirror never leaves.
-- **Header:** "the fitting room" wordmark (lowercase, tight serif) · Area picker labelled with a pin (All Bali, Canggu, Pererenan, Seseh) · round Base Photo button. The button opens the account menu: Retake photo, Model settings (Admins only), Sign out.
-- **Bottom sheet:** iOS style, translucent with shadow, spring with bounce. Snap points: peek, half (as in the reference), full. A segmented switch at the top: Stores · Favorites (n) · Looks (n).
+- **Header:** "the fitting room" wordmark (lowercase, tight serif) · Area picker labelled with a pin, opening a paper card of four choices (All of Bali, Canggu, Pererenan, Seseh) · round Base Photo button. Tapping the wordmark returns to the start: all of Bali, Stores tab, empty Mirror, sheet at half. The button opens the account menu: Retake photo, Model settings (Admins only), Sign out.
+- **Bottom sheet:** iOS style, translucent with shadow, spring with bounce. Snap points: peek, half (as in the reference), full. A segmented switch at the top: Stores · Favorites (n) · Looks (n). Tapping a tab while the sheet is at peek also raises it to half.
 - **Desktop (1024px and up):** Mirror fixed on the left at full height; the sheet becomes a right-hand panel with the same switch and no drag. Tablets use the mobile layout.
 - **Installable** as a home-screen web app.
 

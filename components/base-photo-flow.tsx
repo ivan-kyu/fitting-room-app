@@ -27,26 +27,29 @@ function toJpeg(source: CanvasImageSource, w: number, h: number): Promise<Blob> 
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("encode"))), "image/jpeg", 0.88));
 }
 
-/** Shows her current Base Photo; take or choose a new one (uploaded to her private folder and checked), or delete it. */
+/**
+ * Shows her current Base Photo; take or choose a new one (uploaded to her private folder and checked) to replace it.
+ * Users only ever replace. Admins can also delete it, in one tap, to run the photo-less flow again.
+ */
 export function BasePhotoFlow({
   userId,
   current,
+  canDelete,
   onClose,
   onAccepted,
   onDeleted,
 }: {
   userId: string;
   current: string | null;
+  canDelete: boolean;
   onClose: () => void;
   onAccepted: (preview: string) => void;
   onDeleted: () => void;
 }) {
   const [step, setStep] = useState<Step>({ kind: "choose" });
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function remove() {
-    if (!confirmDelete) return setConfirmDelete(true);
     try {
       await deleteBasePhoto();
       onDeleted();
@@ -148,17 +151,16 @@ export function BasePhotoFlow({
             ) : step.kind !== "checking" ? (
               <>
                 <PrimaryButton onClick={() => setStep({ kind: "camera" })}>
-                  <CameraIcon size={20} /> Take photo
+                  <CameraIcon size={20} /> {current ? "Replace photo" : "Take photo"}
                 </PrimaryButton>
                 <SecondaryButton onClick={() => fileRef.current?.click()}>Choose from library</SecondaryButton>
-                {current && step.kind === "choose" && (
+                {canDelete && current && step.kind === "choose" && (
                   <button
                     type="button"
                     onClick={remove}
-                    onBlur={() => setConfirmDelete(false)}
                     className="mx-auto flex h-11 items-center gap-1.5 px-3 text-[13px] text-ink-soft underline decoration-rule underline-offset-4 hover:text-ink"
                   >
-                    <TrashIcon size={17} /> {confirmDelete ? "Tap again to delete your photo" : "Delete this photo"}
+                    <TrashIcon size={17} /> Delete this photo
                   </button>
                 )}
               </>

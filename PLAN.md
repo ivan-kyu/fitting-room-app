@@ -6,7 +6,7 @@ Living tracker for the PoC. **Fresh sessions start here**, after `CLAUDE.md`.
 - Keep the vocabulary from `CONTEXT.md` (Store, Catalog, Garment, Outfit Shot, Outfit, Look, Mirror, Base Photo, Stylist, Try-on Ready, Vibe Tags, Admin, Invite List).
 - Owner rules: simple, DRY, lean; nothing from Auditdata; commit on a branch, never straight to `main`.
 
-Last updated: 2026-11-10.
+Last updated: 2026-11-13.
 
 ---
 
@@ -19,7 +19,7 @@ Last updated: 2026-11-10.
 | Supabase | Resource `fitting-room-db`, free plan, region Singapore (`sin1`), project ref `pvnowyixkadykcixoxws`. Installed through the Vercel Marketplace; keys live in Vercel env and `.env.local`. The local CLI is linked to a different project, so always pass `--project-ref pvnowyixkadykcixoxws` (or `--db-url`). |
 | Google Cloud | Project `the-fitting-room-514208` on the owner's personal Google account (`ivan.kyuchuko@gmail.com`), billed to "My Billing Account 1". Places API (New) key `fitting-room store loader`, restricted to that one API, lives only in `.env.local` as `GOOGLE_MAPS_API_KEY`. The Google OAuth client for A1 belongs here too. |
 | AI | Vercel AI Gateway, authenticated by `VERCEL_OIDC_TOKEN` (local token expires after about 12 h: `vercel env pull .env.local --yes`). Billed to the Vercel team's gateway balance. |
-| Product docs | `CONTEXT.md` (glossary), `PRODUCT.md`, `docs/spec-v1.md`, `docs/design-brief.md`, `docs/adr/0001..0003`, `docs/reference/` (owner's reference image and model research). |
+| Product docs | `CONTEXT.md` (glossary), `PRODUCT.md`, `docs/spec-v1.md`, `docs/design-brief.md`, `docs/adr/0001..0003`, `docs/reference/` (owner's reference image and model research), `docs/brand-deal-tools.md` (sponsored tools: what fits). |
 | Design system | `DESIGN.md` + `.impeccable/design.json` (written by the Impeccable documenter), direction contract in `.impeccable/surfaces/app-page-tsx.md`. |
 | Architecture map and commands | `CLAUDE.md`. |
 
@@ -48,7 +48,7 @@ All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
 - [x] Row content: photo, name, Area, distance, two **Vibe Tags**, heart, randomize.
 - [x] Order: Try-on Ready Stores first, then distance (if location is allowed), else Area and name.
 - [x] Each AI job's model is configurable. Look making goes through a **try-on provider adapter**, the gateway first (ADR 0003). Roles are **Admin** and User; Admins get Model settings.
-- [x] Failure handling: retry the same Outfit, then a new one, then "The mirror fogged up." Failures don't count toward the daily limit (30 Looks a day for Users, no limit for Admins).
+- [x] Failure handling: retry the same Outfit, then a new one, then "Failed, try again." Failures don't count toward the daily limit (30 Looks a day for Users, no limit for Admins).
 - [x] Name **"the fitting room"**, lowercase. Voice: quiet editorial.
 - [x] Owner research shortlist for the Look maker: Genlook, Google Vertex Virtual Try-On, Gemini 3.1 Flash Image, Nano Banana 2.1 (`docs/reference/model-shortlist-pricing.png`).
 
@@ -113,6 +113,26 @@ All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
 - [x] Screen changes (2026-11-10): "Past Looks" tab; "Try Style" pill on rows and "Try More Styles" plus heart under the Mirror; whole row opens the newest Look or makes the first one; Looks run in the background (several at once) with a row spinner, a Ready Blue dot and a toast; Base Photo dialog shows the current photo with "Delete this photo" (`deleteBasePhoto`). `tsc`, `eslint` and `next build` pass. **Not yet seen in a browser**: creating a temporary test account was blocked, so check on the dev server signed in as an owner.
 - [x] Look identity swap fixed (2026-11-10): with numbered images only, 4 of 7 Outfit Shot Looks put the User's clothes on the catalog model. With labelled images, all 8 reruns of those 4 Outfit Shots kept her face, hair, bracelet and background (Nano Banana 2.1, $0.34 total).
 - [x] Security review findings: Base Photo path traversal fixed. The daily-limit race (TOCTOU) is acknowledged; see Outstanding.
+- [x] Figma review changes (2026-11-13, owners' call on Sabrina's annotated Figma file "The Fitting List, Bali"; not committed yet):
+  - sign-in: "Try Bali stores on you." over a 2 s cross-fade loop (`components/try-on-loop.tsx`): three women (white brunette, Black, Indonesian) in three Bali store styles: rust silk halter dress, olive swimsuit with sarong, ochre linen co-ord (`public/try-on-loop/`, generated with `google/gemini-3.1-flash-image` from the placeholder, then scaled so head and soles sit exactly where the placeholder's do; $0.61 in all, provenance in each `.json`)
+  - Mirror before a Base Photo: "Click the store to try on." (the add-photo link is gone; browsing comes first, the photo is asked for on the first try)
+  - Store rows: no Try Style button; tapping the row makes or shows the Look; spinner and ready dot sit under the heart
+  - under a Look: round refresh button plus round heart instead of the "Try More Styles" pill
+  - failed Look: "Failed, try again." with a Try again pill, no heart; toast "Your <Store> look failed. Try again."
+  - ready dot: blue `#0a7aff` to warm red `#e04d4f` (`--color-ready`)
+  - Base Photo: "Replace photo" when one exists; delete is Admin-only and one tap
+  - Past Looks: no Store filter chips, no date on tiles
+  - header Area label never wraps ("Seseh")
+  - second pass (same day, Ivan's review on the dev server):
+    - row heart's outline starts level with the top of the store photo
+    - Mirror: share button left of refresh and heart (opens the full-screen Look); the photo no longer opens it; tapping its left or right half steps through all her Looks across Stores (no indicator); tapping a tab on a collapsed sheet raises it to half
+    - smooth Look changes: the current photo stays up, flashing (new `animate-breathe`) under the Sweep, until the next image has loaded, then cross-fades; neighbours preloaded; the Base Photo never shows in between
+    - loaders: a making row gets a tint, the Sweep, a 28px spinner and "Trying it on you…"; the Mirror's refresh button spins and is disabled
+    - without a Base Photo her past Looks still show in the Mirror; a new Look (or a Store with none) opens the Base Photo flow
+    - Look viewer: "Navigate to store" link under "Website" (Google Maps page, coordinates as fallback)
+    - Area picker: custom paper card instead of the native select; account menu restyled to the Figma card; wordmark returns to the start (all of Bali, Stores tab, empty Mirror)
+    - checked on a temporary mock page in a headless browser (deleted afterwards); not yet seen signed in with real data
+  - `tsc` and `eslint` pass.
 
 ---
 
@@ -211,6 +231,14 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
 - [ ] **D4.** Figure-on-paper for Looks (the reference's look) would need real person segmentation (a background-removal model) to keep white garments intact. Revisit only with a segmentation model.
 - [ ] **D5.** Local-only warning: Next.js picks up a stray `~/package-lock.json`. Remove that file, or set `turbopack.root`.
 
+
+### E. Figma review follow-ups (2026-11-13)
+
+- [x] **E1. Google Maps link.** "Navigate to store" under "Website" in the Look viewer (2026-11-13).
+- [x] **E2. Share affordance.** Round share button left of refresh and heart under a Look (2026-11-13).
+- [ ] **E3. Confirm browse-first.** The app already lets Users browse before adding a Base Photo; get the owners' final yes.
+- [ ] **E4. Open Figma notes for Sabrina:** "Browse stores" title over the tabs, the "?" on Stores without a Catalog, the "menu change" note on the Admin menu, the display font exploration (10 candidates on the Stores page).
+- [ ] **E5. Loop frames from real Stores.** Replace `public/try-on-loop/` with real Looks once Stores are loaded (B1).
 ---
 
 ## 4. How to run a fresh session
