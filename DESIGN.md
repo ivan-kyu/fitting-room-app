@@ -126,7 +126,7 @@ A two-tone palette: espresso ink on blush paper, with a softer ink for secondary
 - **Hairline** (`rule`): row dividers in lists, chip and input outlines, underline decoration on text links, the desktop sheet's left border.
 
 ### Named Rules
-**The Clothes Are the Colour Rule.** No hue enters the UI beyond ink and paper. Store photos and Looks carry all the colour; chrome never competes with them. One exception, by owner request (2026-11-10): **Ready Blue** (`ready`, `#0a7aff`), used only as the small dot that marks a finished Look not yet opened (on its Store row and in the toast).
+**The Clothes Are the Colour Rule.** No hue enters the UI beyond ink and paper. Store photos and Looks carry all the colour; chrome never competes with them. One exception, by owner request (2026-11-10; blue changed to a warm red in the 2026-11-13 Figma review): **Ready Red** (`ready`, `#e04d4f`), used only as the small dot that marks a finished Look not yet opened (on its Store row and in the toast).
 
 **The Shared Backdrop Rule.** Every Look is painted on a plain `#F7EDE4` backdrop (`LOOK_BACKDROP` in `lib/domain.ts`, asked for in the Look prompt), so Looks sit on the same blush as the paper while staying true to colour in their frame.
 
@@ -140,7 +140,7 @@ A two-tone palette: espresso ink on blush paper, with a softer ink for secondary
 **Character:** A tall fashion-magazine serif paired with a typewriter: the serif names things, the typewriter files the facts like a shop tag.
 
 ### Hierarchy
-- **Display** (400, clamp 2.6 to 4.25rem, 0.95): the one headline, "Find your kind of store.", on the Mirror and sign-in. Balanced wrap.
+- **Display** (400, clamp 2.6 to 4.25rem, 0.95): the one headline: "Try Bali stores on you." on sign-in (over a 2 s cross-fade loop of the placeholder model in three Bali store styles, at her exact height and position, `components/try-on-loop.tsx`), "Click the store to try on." on the Mirror before a Base Photo. Balanced wrap.
 - **Headline** (400, 30px, 1): the wordmark, Mirror captions, dialog titles (Your Base Photo), the Look viewer's Store name (32px).
 - **Title** (400, clamp 1.5 to 1.9rem, 1.02): Store names in list rows. Smaller serif steps reuse the same face: empty-state titles 28px, menu items 22px, Look tile names 17px.
 - **Body** (400, 14px, snug): Area lines, explanatory copy. Button labels are 14 to 15px bold.
@@ -185,7 +185,7 @@ Soft and round. Controls are full pills or circles (44px icon buttons, 52px roun
 
 ### Chips
 - **Style:** pill, hairline outline, 12.5px mono, 6px x 14px.
-- **State:** selected fills with ink and turns text paper. Used as the store filter over Looks.
+- **State:** selected fills with ink and turns text paper. Unused since the Looks store filter was removed (2026-11-13).
 
 ### Tabs
 A segmented pill track (`ink/6%`, 4px padding) with three 36px tabs. The selected tab is a paper pill with a faint ink shadow that slides between tabs on a spring, and its label turns bold.
@@ -193,17 +193,18 @@ A segmented pill track (`ink/6%`, 4px padding) with three 36px tabs. The selecte
 ### Cards / Containers
 - **Photo frame:** 14px radius, float shadow, `paper-2` placeholder, sized to the image's own aspect ratio inside any box. Becomes a button when it opens something.
 - **Sheet:** `paper-2` at 80%, backdrop blur and saturate, 28px top corners, sheet shadow, drag handle.
-- **Menu:** `paper-2` at 90%, blur, 20px radius, float shadow, springs in from the top right; items are 22px serif rows with an `ink/5` hover.
+- **Menu:** `paper-2` at 80% with a light 2px blur (the Mirror shows faintly through), 20px radius, float shadow, springs in from the top right; a 13px mono email over 26px serif rows (48px pitch) with an `ink/5` hover.
+- **Area menu:** solid `paper-2` card, 14px radius, float shadow, 220px wide under the header's right edge; 44px mono rows (14px) with an `ink/5` hover.
 
 ### Inputs / Fields
 - **Style:** 44px, 12px radius, hairline outline, paper fill, 13px mono, placeholder in `ink-soft` at 70%.
 - **Focus:** the outline turns full ink; global `:focus-visible` is a 2px ink outline at 3px offset.
 
 ### Navigation
-The header is the only navigation: serif wordmark, a 1px ink divider, the pin + Area native select (invisible select over a mono label with chevron), and the round Base Photo avatar that opens the account menu.
+The header is the only navigation: serif wordmark, a 1px ink divider, the pin + Area button (mono label with a chevron that flips) opening the Area menu, and the round Base Photo avatar that opens the account menu. The wordmark is a button back to the start.
 
 ### The Mirror
-The signature component. It holds the placeholder model (blended) or the Base Photo (framed), and its height tracks the sheet, fading out as the sheet nears full. While a Look is made the photo desaturates slightly and the **Sweep** passes over it: a 105deg band of warm white at 55% sliding across on a 2.4s expo loop. The Look then fades in from a 14px blur over 1.1s. Captions below put a 30px serif title over a mono note, with the heart and an ink "Try More Styles" pill (44px) on the note's line at the right. Looks are made in the background: when one finishes, an ink toast pill drops in under the header ("Your <Store> look is ready.", with a Ready Blue dot) and opens the Look when tapped.
+The signature component. It holds the placeholder model (blended) or the Base Photo (framed), and its height tracks the sheet, fading out as the sheet nears full. While a Look is made, or the next Look's image is still loading, the photo on screen stays put: it desaturates slightly, **breathes** (opacity 1 to 0.55 and back over 1.6s, showing the paper card, never the Base Photo behind a Look) and the **Sweep** passes over it: a 105deg band of warm white at 55% sliding across on a 2.4s expo loop. A first Look then fades in from a 14px blur over 1.1s; later Looks cross-fade over the last one in 0.45s, only once their image has loaded. The Looks either side are preloaded. Captions below put a 30px serif title over a mono note, with three quiet 44px round buttons on the note's line at the right: share, refresh (another Look from the same Store; it spins, disabled, while a Look is made) and the heart, all on a 7% ink fill. The photo's left and right halves step to her older and newer Look across all Stores, with no indicator drawn. A Store row making a Look holds an `ink/6` tint with the Sweep running through it, a 28px spinner under the heart and "Trying it on you…". A failed Look reads "Failed, try again." with an ink "Try again" pill. Looks are made in the background: when one finishes, an ink toast pill drops in under the header ("Your <Store> look is ready.", with a Ready Red dot) and opens the Look when tapped.
 
 ## Do's and Don'ts
 

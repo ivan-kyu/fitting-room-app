@@ -72,6 +72,14 @@ export const FlipIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** Another Look from the same Store: two arrows chasing round. */
+export const RefreshIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M19 12a7 7 0 0 0-12.5-4.3L5 9.5M5 5v4.5h4.5" />
+    <path d="M5 12a7 7 0 0 0 12.5 4.3l1.5-1.8M19 19v-4.5h-4.5" />
+  </Icon>
+);
+
 export const ShareIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" />

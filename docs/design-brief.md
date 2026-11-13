@@ -56,7 +56,7 @@ Shape output, 2026-11-09. Product truth: [`PRODUCT.md`](../PRODUCT.md). Behaviou
   - Base Photo.
   - Making a Look, 5 to 20 seconds or more, with Store name and one quiet line.
   - Look shown.
-  - Soft failure ("The mirror fogged up. Try again?").
+  - Soft failure ("Failed, try again.").
   - Daily limit reached.
 - **Lists:**
   - Favorites: empty, or 1 to 30.
