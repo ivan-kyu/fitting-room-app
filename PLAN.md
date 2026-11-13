@@ -126,6 +126,7 @@ All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
   - second pass (same day, Ivan's review on the dev server):
     - row heart's outline starts level with the top of the store photo
     - Mirror: share button left of refresh and heart (opens the full-screen Look); the photo no longer opens it; tapping its left or right half steps through all her Looks across Stores (no indicator); tapping a tab on a collapsed sheet raises it to half
+    - trash button left of share under a Look: two taps (ink when armed, note "tap to delete"), then her next older Look shows; the Look viewer's delete does the same
     - smooth Look changes: the current photo stays up, flashing (new `animate-breathe`) under the Sweep, until the next image has loaded, then cross-fades; neighbours preloaded; the Base Photo never shows in between
     - loaders: a making row gets a tint, the Sweep, a 28px spinner and "Trying it on you…"; the Mirror's refresh button spins and is disabled
     - without a Base Photo her past Looks still show in the Mirror; a new Look (or a Store with none) opens the Base Photo flow

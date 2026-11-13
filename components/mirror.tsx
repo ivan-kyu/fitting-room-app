@@ -213,7 +213,7 @@ function Caption({
     const look = state.look;
     const confirming = armed === look.id;
     return (
-      <Line title={state.store.name} note={confirming ? "tap again to delete" : areaName(state.store.area)}>
+      <Line title={state.store.name} note={confirming ? "tap to delete" : areaName(state.store.area)}>
         <button
           type="button"
           onClick={() => {
