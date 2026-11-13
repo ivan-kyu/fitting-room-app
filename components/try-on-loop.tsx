@@ -3,8 +3,8 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
-/** Three women (white brunette, Black, Indonesian) in three Bali store styles, each scaled to the placeholder model's exact height and position (provenance in each .json). */
-const FRAMES = ["/try-on-loop/1-halter.webp", "/try-on-loop/2-sarong-black.webp", "/try-on-loop/3-ochre-indonesian.webp"];
+/** The placeholder model in three styles from the owners' mood photos, each scaled to her exact height and position (provenance in each .json). */
+const FRAMES = ["/try-on-loop/1-milky.webp", "/try-on-loop/2-fringe.webp", "/try-on-loop/3-polka.webp"];
 
 /** Sign-in hero: cross-fades through the frames every 2 s, so visitors see what a Look is before signing in. */
 export function TryOnLoop() {
