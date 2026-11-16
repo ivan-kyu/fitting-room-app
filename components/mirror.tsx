@@ -251,7 +251,7 @@ function Caption({
 function Line({ title, note, children }: { title: string; note: string; children?: React.ReactNode }) {
   return (
     <div>
-      <p className="truncate font-display text-[30px] leading-none tracking-[-0.02em]">{title}</p>
+      <p className="truncate-display font-display text-[30px] leading-none tracking-[-0.02em]">{title}</p>
       <div className={`mt-1 flex items-center gap-1.5 ${children ? "min-h-11" : ""}`}>
         <p className="min-w-0 flex-1 truncate text-[13px] text-ink-soft">{note}</p>
         {children}

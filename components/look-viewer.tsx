@@ -67,7 +67,7 @@ export function LookViewer({ look, store, onClose, onDeleted }: { look: LookView
 
       <div className="shrink-0 border-t border-rule bg-paper-2 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 lg:w-[380px] lg:border-l lg:border-t-0 lg:px-8 lg:pt-10">
         <div className="flex items-start justify-between gap-3">
-          <p className="min-w-0 truncate font-display text-[32px] leading-none tracking-[-0.02em]">{store?.name ?? "A store"}</p>
+          <p className="min-w-0 truncate-display font-display text-[32px] leading-none tracking-[-0.02em]">{store?.name ?? "A store"}</p>
           {store && (
             <a href={store.website} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1 pt-1 text-[13px] underline underline-offset-4">
               Website <ArrowOutIcon size={16} />

@@ -103,13 +103,13 @@ function StoreRow({
       )}
 
       <div className="min-w-0">
-        <h3 className={`font-display text-[clamp(1.5rem,6.6vw,1.9rem)] leading-[1.02] tracking-[-0.02em] ${ready ? "" : "truncate text-ink-soft"}`}>
+        <h3 className={`font-display text-[clamp(1.5rem,6.6vw,1.9rem)] leading-[1.02] tracking-[-0.02em] ${ready ? "" : "truncate-display text-ink-soft"}`}>
           {ready ? (
             <button
               type="button"
               onClick={onOpen}
               aria-label={hasLook ? `${store.name}: show your latest look` : `${store.name}: try a style`}
-              className="block w-full truncate text-left after:absolute after:-inset-x-2 after:inset-y-1 after:rounded-[14px] after:transition-colors after:duration-200 hover:after:bg-ink/[0.04] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-ink active:after:bg-ink/[0.07]"
+              className="block w-full truncate-display text-left after:absolute after:-inset-x-2 after:inset-y-1 after:rounded-[14px] after:transition-colors after:duration-200 hover:after:bg-ink/[0.04] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-ink active:after:bg-ink/[0.07]"
             >
               {store.name}
             </button>
