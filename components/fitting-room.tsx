@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, MotionConfig, useMotionValue } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { deleteLook, toggleFavorite } from "@/app/actions";
 import { AREAS, areaName, isTryOnReady, type LookView, type StoreView } from "@/lib/domain";
 import { AccountMenu, type Me } from "./account-menu";
@@ -11,8 +11,8 @@ import { CameraIcon, ChevronDownIcon, PinIcon } from "./icons";
 import { LookViewer } from "./look-viewer";
 import { LooksGrid } from "./looks-grid";
 import { Mirror, type MirrorState } from "./mirror";
-import { Sheet, type Snap } from "./sheet";
-import { StoreList, type Coords, type LookStatus } from "./store-list";
+import { isDesktop, Sheet, type Snap } from "./sheet";
+import { ReadyDot, StoreList, type Coords, type LookStatus } from "./store-list";
 
 type Tab = "stores" | "favorites" | "looks";
 /** A short note under the header; tapping one that carries a Look shows it in the Mirror. */
@@ -45,9 +45,15 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
   const basePhotoUrl = photo === undefined ? me.basePhotoUrl : photo;
   /** Stores with a Look being made right now (several can run at once). */
   const [making, setMaking] = useState<Set<string>>(() => new Set());
-  /** Stores with a finished Look she has not opened yet: the ready dot. */
+  /** Looks finished in the background that she has not opened yet: the ready dots (Store row, Past Looks tab and tile). */
   const [unseen, setUnseen] = useState<Set<string>>(() => new Set());
   const [toast, setToast] = useState<Toast | null>(null);
+  /** The Mirror as last rendered, read when a Look finishes in the background. */
+  const mirrorNow = useRef(mirror);
+
+  useEffect(() => {
+    mirrorNow.current = mirror;
+  }, [mirror]);
 
   useEffect(() => {
     if (!toast) return;
@@ -64,10 +70,10 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
   const lookStoreIds = useMemo(() => new Set(latestLook.keys()), [latestLook]);
   const status = useMemo(() => {
     const map = new Map<string, LookStatus>();
-    unseen.forEach((id) => map.set(id, "ready"));
+    for (const look of looks) if (unseen.has(look.id)) map.set(look.storeId, "ready");
     making.forEach((id) => map.set(id, "making"));
     return map;
-  }, [unseen, making]);
+  }, [looks, unseen, making]);
 
   const storeById = useMemo(() => new Map(stores.map((s) => [s.id, s])), [stores]);
   const sorted = useMemo(() => {
@@ -101,6 +107,7 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
   /** A deleted Look leaves the lists; if it was in the Mirror, her next older Look (else newer) takes its place. */
   function forgetLook(look: LookView) {
     setLooks((l) => l.filter((x) => x.id !== look.id));
+    setUnseen((s) => toggled(s, look.id, false));
     if (mirror.kind !== "look" || mirror.look.id !== look.id) return;
     const at = timeline.findIndex((l) => l.id === look.id);
     const next = timeline[at - 1] ?? timeline[at + 1];
@@ -124,21 +131,23 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
     setSnap((s) => (s === "peek" ? "half" : s));
   }
 
-  /** Show a Look in the Mirror; opening it clears its Store's ready dot. */
+  /** Show a Look in the Mirror; opening it clears its ready dots. */
   function showLook(store: StoreView, look: LookView) {
     setMirror({ kind: "look", store, look });
-    setUnseen((s) => toggled(s, store.id, false));
+    setUnseen((s) => toggled(s, look.id, false));
     showMirror();
   }
 
-  /** Make a new Look from a Store. It runs in the background: the row spins, then shows a ready dot and a toast. */
+  /**
+   * Make a new Look from a Store. It runs in the background: the row spins, then the Look takes the Mirror if she is
+   * still watching that Store there; otherwise it gets ready dots and a toast.
+   */
   async function tryOn(store: StoreView, photoUrl = basePhotoUrl) {
     if (!photoUrl) return setPhotoFlow({ thenTry: store });
     setMirror({ kind: "making", store });
     showMirror();
     if (making.has(store.id)) return;
     setMaking((s) => toggled(s, store.id, true));
-    setUnseen((s) => toggled(s, store.id, false));
     // The Mirror only follows the result if she is still watching this Store.
     const watching = (m: MirrorState) => m.kind === "making" && m.store.id === store.id;
     const fogged = () => {
@@ -151,9 +160,13 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
       const look = body.look;
       if (look) {
         setLooks((l) => [look, ...l]);
-        setUnseen((s) => toggled(s, store.id, true));
-        setMirror((m) => (watching(m) ? { kind: "look", store, look } : m));
-        setToast({ id: Date.now(), text: `Your ${store.name} look is ready.`, store, look });
+        const followed = watching(mirrorNow.current);
+        if (followed) setMirror({ kind: "look", store, look });
+        // A Look she sees arrive needs no dot or toast. On a phone the full sheet covers the Mirror (fully shown only at sheetY 200 and below the top).
+        if (!followed || !(isDesktop() || sheetY.get() >= 200)) {
+          setUnseen((s) => toggled(s, look.id, true));
+          setToast({ id: Date.now(), text: `Your ${store.name} look is ready.`, store, look });
+        }
       } else if (body.error === "limit") {
         setMirror((m) => (watching(m) ? { kind: "limit" } : m));
         setToast({ id: Date.now(), text: "That’s thirty for today." });
@@ -305,7 +318,7 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
           {toast?.text}
         </p>
 
-        <Sheet y={sheetY} snap={snap} onSnap={setSnap} top={<Tabs tab={tab} onTab={pickTab} favorites={favorites.size} looks={looks.length} />}>
+        <Sheet y={sheetY} snap={snap} onSnap={setSnap} top={<Tabs tab={tab} onTab={pickTab} favorites={favorites.size} looks={looks.length} newLooks={unseen.size > 0} />}>
           {tab === "stores" && (
             <>
               {!here && sorted.length > 1 && (
@@ -343,6 +356,7 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
               looks={looks}
               stores={storeById}
               activeLookId={mirror.kind === "look" ? mirror.look.id : null}
+              unseenIds={unseen}
               onPick={(look) => {
                 const store = storeById.get(look.storeId);
                 if (store) showLook(store, look);
@@ -430,14 +444,16 @@ function AreaMenu({ area, onPick, onClose }: { area: string; onPick: (id: string
   );
 }
 
-function Tabs({ tab, onTab, favorites, looks }: { tab: Tab; onTab: (t: Tab) => void; favorites: number; looks: number }) {
+/** The list switch; a ready dot before "Past Looks" while any Look is unopened. */
+function Tabs({ tab, onTab, favorites, looks, newLooks }: { tab: Tab; onTab: (t: Tab) => void; favorites: number; looks: number; newLooks: boolean }) {
   const items: [Tab, string][] = [
     ["stores", "Stores"],
     ["favorites", favorites ? `Favorites ${favorites}` : "Favorites"],
     ["looks", looks ? `Past Looks ${looks}` : "Past Looks"],
   ];
   return (
-    <div role="tablist" aria-label="Lists" className="grid grid-cols-3 rounded-full bg-ink/[0.06] p-1">
+    // Equal tabs; one whose label needs more room (a dot and a big count on a narrow phone) widens and the others give way.
+    <div role="tablist" aria-label="Lists" className="grid grid-cols-[repeat(3,minmax(max-content,1fr))] rounded-full bg-ink/[0.06] p-1">
       {items.map(([id, label]) => (
         <button
           key={id}
@@ -450,7 +466,11 @@ function Tabs({ tab, onTab, favorites, looks }: { tab: Tab; onTab: (t: Tab) => v
           {tab === id && (
             <motion.span layoutId="tab" transition={{ type: "spring", stiffness: 480, damping: 34 }} className="absolute inset-0 rounded-full bg-paper shadow-[0_1px_3px_rgb(51_25_15/0.14)]" />
           )}
-          <span className="relative">{label}</span>
+          <span className="relative inline-flex items-center gap-1.5 whitespace-nowrap px-2">
+            {id === "looks" && newLooks && <ReadyDot className="size-2" />}
+            {label}
+            {id === "looks" && newLooks && <span className="sr-only">, new</span>}
+          </span>
         </button>
       ))}
     </div>

@@ -22,7 +22,7 @@ export function useSnapPoints() {
   return { full: 0, half: Math.max(0, Math.round(h * 0.6) - HEADER_H - GAP), peek: Math.max(0, sheetH - PEEK) } satisfies Record<Snap, number>;
 }
 
-const isDesktop = () => window.matchMedia("(min-width: 1024px)").matches;
+export const isDesktop = () => window.matchMedia("(min-width: 1024px)").matches;
 
 /**
  * iOS-style sheet: translucent paper, real shadow, spring snapping between peek, half and full.

@@ -146,18 +146,21 @@ function LookBadge({ status, name }: { status: LookStatus | undefined; name: str
         <SpinnerIcon size={28} strokeWidth={2} className="animate-spin" />
       </span>
     );
-  if (status === "ready")
-    return (
-      <motion.span
-        role="status"
-        aria-label={`Your look from ${name} is ready`}
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ type: "spring", stiffness: 520, damping: 16 }}
-        className="mt-1 size-2.5 rounded-full bg-ready"
-      />
-    );
+  if (status === "ready") return <ReadyDot label={`Your look from ${name} is ready`} className="mt-1 size-2.5" />;
   return null;
+}
+
+/** The Ready Red dot: a finished Look she has not opened yet. It springs in; without a label it is decoration only. */
+export function ReadyDot({ label, className }: { label?: string; className: string }) {
+  return (
+    <motion.span
+      {...(label ? { role: "status", "aria-label": label } : { "aria-hidden": true })}
+      initial={{ scale: 0 }}
+      animate={{ scale: 1 }}
+      transition={{ type: "spring", stiffness: 520, damping: 16 }}
+      className={`shrink-0 rounded-full bg-ready ${className}`}
+    />
+  );
 }
 
 export function HeartButton({ on, name, onClick, className }: { on: boolean; name: string; onClick: () => void; className?: string }) {
