@@ -44,7 +44,7 @@ All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
 - [x] **One screen.** The sheet switches Stores · Favorites · Looks. Desktop at 1024px and up has the Mirror on the left and a panel on the right.
 - [x] **Google sign-in plus Invite List**, with email magic link later. Supabase for the database, auth and storage (ADR 0002).
 - [x] A Store must have a real **Website**. No rating or review filter. Link-in-bio pages are followed once.
-- [x] Catalogs **load once** via script and are rerun by hand. Cap of 60 entries.
+- [x] Catalogs **load once** via script; a rerun skips loaded Stores unless `--refresh`, which keeps unchanged entries' ids. Cap of 60 entries.
 - [x] Row content: photo, name, Area, distance, two **Vibe Tags**, heart, randomize.
 - [x] Order: Try-on Ready Stores first, then distance (if location is allowed), else Area and name.
 - [x] Each AI job's model is configurable. Look making goes through a **try-on provider adapter**, the gateway first (ADR 0003). Roles are **Admin** and User; Admins get Model settings.
@@ -97,8 +97,9 @@ All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
   - Places Text Search per Area; Website rule with link-in-bio resolution
   - Catalog from Shopify `products.json`, the WooCommerce Store API, or sitemap plus JSON-LD; up to 10 Maps photos
   - AI Catalog check per image, Store check, Store summary
-  - uploads to `catalog`; replaces a Store's Catalog on rerun; deletes a dropped Store
-  - flags `--area`, `--place`, `--dry-run`, `--help`
+  - uploads to `catalog`; deletes a dropped Store with its files, unless it has Looks
+  - stable Catalogs (2026-11-16): a rerun skips Stores already loaded unless `--refresh`. A refresh matches images by SHA-256 (`catalog_entries.image_hash`): an image found again keeps its entry id, tags and file with no new AI check; new images are added; entries no longer found are removed last. A refresh that finds none of a Store's images again leaves the Store as it was. `looks.store_id` is `on delete restrict`, so a Store with Looks is never deleted.
+  - flags `--area`, `--place`, `--refresh`, `--dry-run`, `--help`
   - **never run against Google** (no key yet)
 - [x] `CLAUDE.md`, `README.md`, `PRODUCT.md`, design brief, spec, ADRs.
 - [x] `CLAUDE.md` holds the project instructions (`AGENTS.md` is a symlink to it): start from the latest `main`, never commit to `main`, pull requests only, and only Ivan merges (after a production notice and explicit approval).
@@ -213,9 +214,11 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
   - Escape to close in the photo flow and the account menu
   - check contrast of small mono text against WCAG AA in sunlight
 - [ ] **C9. Loader housekeeping:**
-  - a dropped Store's files stay in the `catalog` bucket
+  - [x] a dropped Store's files stay in the `catalog` bucket (fixed 2026-11-16: removed with the Store)
   - Maps photo candidates carry the API key in their URL (never stored, but keep it out of logs)
-  - consider `--refresh <placeId>`
+  - [x] consider `--refresh <placeId>` (done 2026-11-16: `--refresh --place <id>`)
+  - Catalog check sometimes fails with "No object generated: response did not match schema" (2 of 10 candidates on Cute Mistake, 2026-11-16); those images are lost and re-checked on every refresh
+  - Shopify answered `products.json` with 429 for Cove (2026-11-16), so the loader fell back to the sitemap and kept nothing; a refresh now leaves such a Store as it was, but a retry or backoff on 429 would help
 - [ ] **C10. Tests.** None automated yet. Lean start:
   - unit tests for `allOutfits` / `outfitKey` / `startOfBaliDay` (`lib/domain.ts`)
   - one Playwright smoke test for sign-in redirect, the empty state, and opening the photo flow

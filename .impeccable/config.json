@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "scripts/load-stores.ts"
+        ],
+        "createdAt": "2026-11-16T07:44:13.118Z",
+        "reason": "Claude: Node CLI loader script, renders no HTML; flagged line 379 is a sitemap loop with no <img>"
+      }
+    ]
+  }
+}
