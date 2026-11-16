@@ -21,7 +21,9 @@ A non-commercial proof of concept for two Admins and a few invited Users. Proves
 ## Catalog
 
 - **Sources:** the Website first (Shopify `products.json`, WooCommerce Store API, otherwise a generic crawl), plus up to 10 Google Maps photos per Store.
-- **Loaded once** per Store by script; rerun manually to refresh. Capped at 60 entries, newest first.
+- **Loaded once** per Store by script. A rerun skips Stores already loaded; `--refresh` reloads them. Capped at 60 entries, newest first.
+- **Stable entries:** a refresh keeps every image it finds again (matched by its bytes) as the same entry, with the same id and tags, so Looks keep their Outfit entries. New images are added; entries no longer found are removed. A refresh that finds none of a Store's images again leaves the Store as it was.
+- **A Store with Looks is never deleted**, even when a refresh finds it no longer sells womenswear.
 - **Images are copied into our storage** at load time.
 - **Catalog check (AI), per image:** keep or reject; Garment or Outfit Shot; Garment category (top, bottom, dress, one-piece, set, outerwear, swimwear); swimwear flag (also on Outfit Shots); dominant colours. Rejects menswear, kidswear, lingerie, bags, jewellery, hats, shoes, racks, storefronts, interiors, banners.
 - **Store summary (AI):** writes the two Vibe Tags and picks the row photo. For muted Stores, Vibe Tags come from Website text.

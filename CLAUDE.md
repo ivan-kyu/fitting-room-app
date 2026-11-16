@@ -48,7 +48,7 @@ Next.js 16 App Router, TypeScript, Tailwind v4, Motion · Supabase (Postgres, Au
 
 ## Commands
 - `npm run dev` · `npx tsc --noEmit` · `npx eslint .` · `npm run build`
-- `npm run load:stores -- [--area canggu] [--place <id>] [--dry-run]` (needs `GOOGLE_MAPS_API_KEY`)
+- `npm run load:stores -- [--area canggu] [--place <id>] [--refresh] [--dry-run]` (needs `GOOGLE_MAPS_API_KEY`; skips loaded Stores unless `--refresh`)
 - Env: `vercel env pull .env.local --yes` (Supabase keys, `VERCEL_OIDC_TOKEN` for the AI Gateway).
 - Schema change: `npx supabase migration new <name>`, then `npx supabase db push --db-url "$POSTGRES_URL_NON_POOLING"`, then regenerate types: `npx supabase gen types --lang typescript --db-url "$POSTGRES_URL_NON_POOLING" --schema public > lib/database.types.ts`. Run `npx supabase db advisors --remote="$POSTGRES_URL_NON_POOLING"` after.
 - Invite someone: `insert into invites (email, role) values ('name@gmail.com', 'user');` (role `admin` for owners).

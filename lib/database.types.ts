@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "catalog_entries": {
                   Row: {
-                    "category": string | null,"colors": (string)[],"created_at": string,"description": string,"id": string,"image_url": string,"kind": string,"position": number,"product_url": string | null,"source": string,"store_id": string,"swimwear": boolean
+                    "category": string | null,"colors": (string)[],"created_at": string,"description": string,"id": string,"image_hash": string | null,"image_url": string,"kind": string,"position": number,"product_url": string | null,"source": string,"store_id": string,"swimwear": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "category"?: string | null,"colors"?: (string)[],"created_at"?: string,"description"?: string,"id"?: string,"image_url": string,"kind": string,"position"?: number,"product_url"?: string | null,"source": string,"store_id": string,"swimwear"?: boolean
+                    "category"?: string | null,"colors"?: (string)[],"created_at"?: string,"description"?: string,"id"?: string,"image_hash"?: string | null,"image_url": string,"kind": string,"position"?: number,"product_url"?: string | null,"source": string,"store_id": string,"swimwear"?: boolean
                   }
                   Update: {
-                    "category"?: string | null,"colors"?: (string)[],"created_at"?: string,"description"?: string,"id"?: string,"image_url"?: string,"kind"?: string,"position"?: number,"product_url"?: string | null,"source"?: string,"store_id"?: string,"swimwear"?: boolean
+                    "category"?: string | null,"colors"?: (string)[],"created_at"?: string,"description"?: string,"id"?: string,"image_hash"?: string | null,"image_url"?: string,"kind"?: string,"position"?: number,"product_url"?: string | null,"source"?: string,"store_id"?: string,"swimwear"?: boolean
                   }
                   Relationships: [
                     {
