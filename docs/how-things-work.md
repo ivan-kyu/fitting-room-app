@@ -138,6 +138,96 @@ What is still fragile:
 - **Places that are never saved cost AI calls on every run**, because nothing remembers that they were dropped.
 - **The Catalog check sometimes errors** ("response did not match schema"); those images are lost for this run and checked again on the next refresh.
 
+## Making a Look
+
+_Checked against `main` at `221fe4c` (2026-11-16)._
+
+One request makes one Look: `POST /api/looks` with a Store id (`app/api/looks/route.ts`), sent when the User asks for a Look from a Try-on Ready Store. While it runs, the Mirror says "choosing something for you…"; several Stores can be making Looks at once.
+
+### Where the style comes from
+
+The app never writes a style brief and never invents clothes. Every Look shows real Catalog images from that one Store.
+
+| Source | What it adds |
+|---|---|
+| Catalog images | The clothes themselves. The Look maker copies them from the photo: colour, fabric, pattern, length and fit. They come from the Store's Website and Google Maps photos ([Store import](#store-import)). |
+| Catalog check tags | Set once at import: Garment or Outfit Shot, category, up to three colours and a description under 12 words (e.g. "cream linen wrap dress, midi length"). They decide which Outfits are valid, they are all the Stylist sees, and they label each image in the Look prompt. |
+| Stylist | Only chooses which Outfit to try from the ones the Catalog allows. It adds nothing of its own. |
+| Look prompt | Fixed rules, the same for every Look: keep her as she is, plain backdrop, faithful garments. |
+
+Not used: Vibe Tags (shown on the Store row only), Favorites, the Store's Website text, and the User's past Looks (only to avoid repeats). Nothing about the User's taste reaches the Stylist.
+
+### 1. Checks
+
+- No Base Photo: answers `no_photo`, and the screen opens the photo flow, then tries again.
+- Daily limit: a User (not an Admin) who already has 30 `ok` Looks since midnight Bali time gets `limit` ("That’s thirty for today.").
+- The Look maker, Look check and Stylist models are resolved once for the request ([Which model runs](#which-model-runs)).
+
+### 2. Load
+
+In parallel: the Store, its Catalog entries, every Look attempt ever made at that Store (by any User), and the Base Photo from the `private` bucket. Every attempt starts from the current Base Photo, never from an earlier Look.
+
+### 3. Filter the Catalog
+
+An entry is left out when:
+
+- the current Look maker model refused it twice (`refused` attempts at this Store, by any User);
+- it is swimwear and the Base Photo was flagged as under 18;
+- it is an Outfit Shot and the provider only takes single Garments (the gateway provider takes both, so today this never applies).
+
+### 4. Build the Outfits
+
+`allOutfits` (`lib/domain.ts`) lists every valid Outfit from the entries left:
+
+- one Outfit Shot; or
+- one dress, one-piece, set or swimwear Garment; or
+- a top plus a bottom;
+- and each of those Garment Outfits again with each outerwear piece.
+
+With no valid Outfit the request answers `not_ready`. Outfits the User already got from this Store (her `ok` Looks, matched by their entry ids in any order) are set aside; once she has had them all, every Outfit is back in play. The rest are shuffled and the first 30 kept.
+
+### 5. The Stylist picks one
+
+`pickOutfit` (`lib/ai/jobs.ts`) gets JSON text only, never the images: the Store name, every remaining Catalog entry (kind, category, colours, description) and the candidate Outfits as lists of entry ids. Its instruction: a calm, tasteful stylist picks the most coherent and wearable Outfit (colours that go together, no clashing patterns, a believable whole look) and answers with its index.
+
+- With one candidate, it is not called.
+- If it errors or answers an index that does not exist, a random candidate is used.
+
+### 6. Make, check, retry
+
+Up to three attempts: the chosen Outfit, the same Outfit again, then the Stylist picks a different one (the first is excluded unless it was the only one). Each attempt:
+
+1. **Fetches the Outfit's Catalog images**, once per request; a retry reuses them.
+2. **Look maker** (`lib/ai/try-on.ts`, through the provider from `providerFor`, today always the AI Gateway): one `generateText` call, at most 2 minutes, with labels placed right before each image:
+   - `PERSON PHOTO`: the Base Photo, the photo to edit;
+   - `CLOTHES n`: each Catalog image, with its category (or "a complete outfit") and description, and a warning that any person or mannequin in it is someone else;
+   - then the task: dress her in those clothes in place of her own; keep her face, hair, skin, body shape, proportions, pose and framing; replace the background with a flat, very light warm off-white studio backdrop (`#F7EDE4`, `LOOK_BACKDROP`) with only a soft shadow at her feet; her old clothes must not appear anywhere; never slim, smooth or retouch her; reproduce every garment's colour, fabric, pattern, length, fit and details; return one photorealistic full-length photo with the Base Photo's aspect ratio.
+
+   The labels exist because Catalog photos often show another woman in a similar studio shot: with numbered images only, the model sometimes put her clothes on the catalog model. A reply without an image is a refusal.
+3. **Look check** (`checkLook` in `lib/ai/jobs.ts`) sees the Base Photo, the clothes and the result. It passes only if the result is the same woman (face, hair, skin tone, build) and she wears the new clothes. A failing check fails the attempt; a check that errors lets the Look through.
+4. **Saves** the image to `private/{userId}/looks/{lookId}` and an `ok` row in `looks`, and stops.
+
+Every failed attempt is saved too, as `refused` (no image) or `failed` (an error or a failed Look check, with the Look maker's cost). Failed attempts do not count toward the daily limit, but they are paid for.
+
+### 7. Answer
+
+- **A Look:** returned with a signed URL that lasts an hour. The Mirror shows it if the User is still on that Store, and a toast says it is ready.
+- **All three attempts failed** (or `not_ready`): the request answers `fogged`; the Mirror shows "Failed, try again." and a toast says the Look failed.
+- The work runs inside `after()` (up to 300 s, `maxDuration`), so a Look still finishes and is saved if she leaves; it then appears in Past Looks.
+
+What each step costs: [AI calls and what they cost](#ai-calls-and-what-they-cost).
+
+### Where to change it
+
+| To change | Edit |
+|---|---|
+| What makes a valid Outfit | `allOutfits` in `lib/domain.ts` |
+| How the Stylist chooses, or giving it the User's taste (e.g. her Favorites) | `pickOutfit` in `lib/ai/jobs.ts` and its call in `app/api/looks/route.ts` |
+| The Look prompt and backdrop | `lookContent` in `lib/ai/try-on.ts`; `LOOK_BACKDROP` in `lib/domain.ts` |
+| What counts as a good Look | `checkLook` in `lib/ai/jobs.ts` |
+| The retry plan | `plan` in `app/api/looks/route.ts` |
+| Which model does each job | Model settings (Admins), `MODEL_<JOB>` env or the defaults in `lib/ai/models.ts` |
+
 ## AI calls and what they cost
 
 _Checked against `main` at `221fe4c` (2026-11-16). Spend: Vercel AI Gateway billing for this project, 30 days to 2026-11-16._
