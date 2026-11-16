@@ -82,6 +82,12 @@ const lookCheckSchema = z.object({
       "True only if the woman in the RESULT is the woman from the PERSON PHOTO: same face, hair colour and length, skin tone and build. " +
         "False if she looks like the person in a CLOTHES image, or like anyone else. Ignore clothes and background.",
     ),
+  sameFace: z
+    .boolean()
+    .describe(
+      "True only if her face in the RESULT is unchanged from the PERSON PHOTO: same expression and same eyes, gaze, eyebrows, nose, mouth, lips and jaw. " +
+        "False if she now smiles or smiles more or less, opens or closes her mouth, shows or hides teeth, looks elsewhere, or her features were beautified or reshaped.",
+    ),
   wearsNewClothes: z
     .boolean()
     .describe("True if she wears the clothes from the CLOTHES images (colour, pattern, shape), not the clothes she wears in the PERSON PHOTO."),
@@ -89,14 +95,14 @@ const lookCheckSchema = z.object({
 });
 
 /**
- * Checks a fresh Look before she sees it. The known failure: the image model swaps roles and shows
- * the catalog model, or puts her own clothes on someone else.
+ * Checks a fresh Look before she sees it. The known failures: the image model swaps roles and shows
+ * the catalog model, puts her own clothes on someone else, or redraws her face (most often adding a smile).
  */
 export async function checkLook(model: string, basePhoto: Image, look: Image, clothes: Image[]) {
   const result = await ask(
     model,
     "You check virtual try-on results before the user sees them. A good result shows the woman from the PERSON PHOTO, " +
-      "unchanged, wearing the clothes from the CLOTHES images. Compare carefully; be strict about the person.",
+      "unchanged (her face and expression included), wearing the clothes from the CLOTHES images. Compare carefully; be strict about the person and her face.",
     [
       "PERSON PHOTO: the user's own photo.",
       basePhoto,
@@ -106,7 +112,7 @@ export async function checkLook(model: string, basePhoto: Image, look: Image, cl
     ],
     lookCheckSchema,
   );
-  return { ok: result.samePerson && result.wearsNewClothes, ...result };
+  return { ok: result.samePerson && result.sameFace && result.wearsNewClothes, ...result };
 }
 
 // Catalog check -------------------------------------------------------------

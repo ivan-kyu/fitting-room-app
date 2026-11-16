@@ -25,7 +25,10 @@ function lookContent(person: Uint8Array, items: TryOnItem[]) {
   const image = (data: Uint8Array) => ({ type: "file" as const, mediaType: "image", data });
   const text = (value: string) => ({ type: "text" as const, text: value });
   return [
-    text("PERSON PHOTO (first image): the real woman to dress. This photo is the one to edit; she must appear in the result."),
+    text(
+      "PERSON PHOTO (first image): the real woman to dress. This photo is the one to edit; she must appear in the result. " +
+        "Only her clothes and the background change; her face stays exactly as it is in this photo.",
+    ),
     image(person),
     ...items.flatMap((item, i) => [
       text(
@@ -37,13 +40,18 @@ function lookContent(person: Uint8Array, items: TryOnItem[]) {
     text(
       [
         "Edit the PERSON PHOTO: take the clothes from the CLOTHES image" + (items.length > 1 ? "s" : "") + " and let the woman from the PERSON PHOTO wear them, replacing what she is wearing now.",
-        "The result shows the woman from the PERSON PHOTO, not anyone from the CLOTHES images: keep her face, hair, skin, body shape, proportions, height, pose and framing exactly as in the PERSON PHOTO.",
+        "The result shows the woman from the PERSON PHOTO, not anyone from the CLOTHES images: keep her hair, skin, body shape, proportions, height, pose and framing exactly as in the PERSON PHOTO.",
+        "Her face is not part of the edit. Copy her head and face from the PERSON PHOTO unchanged, as if pasted in: the same facial expression, eyes, gaze, eyelids, eyebrows, nose, mouth, lips, teeth, jaw, chin, cheeks, ears, skin texture, freckles, moles, wrinkles, makeup, glasses and piercings.",
+        "Keep her exact expression. Never add, remove or soften a smile; never open or close her mouth; never show or hide her teeth; never change how open her eyes are or where she looks. " +
+          "If her mouth is closed in the PERSON PHOTO, it stays closed; a neutral or serious face stays neutral or serious.",
+        "Never beautify, idealise, rejuvenate or retouch her face: no smoother skin, bigger eyes, fuller lips, narrower nose or jaw, whiter teeth or added makeup.",
         `Replace the background entirely with a flat, seamless studio backdrop in very light warm off-white, hex ${LOOK_BACKDROP}: almost white with a faint blush tint, as light as a white wall in daylight, never beige, tan or peach. ` +
           "Even, bright light; only a soft shadow at her feet. No room, props or other people.",
         "Her current clothes must not appear in the result, on her or on anyone else.",
         "Never slim, smooth, retouch or reshape her body.",
         "Reproduce every garment's colour, fabric, pattern, length, fit and details faithfully, as it would really sit on her.",
         "Return one photorealistic full-length photo with the same aspect ratio as the PERSON PHOTO.",
+        "Before you answer, compare her face in the result with the PERSON PHOTO. If any part of it differs, her expression included, put her original face back.",
       ].join("\n"),
     ),
   ];
