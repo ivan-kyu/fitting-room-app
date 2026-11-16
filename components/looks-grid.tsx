@@ -65,7 +65,7 @@ function LookTile({ look, storeName, active, unseen, onPick }: { look: LookView;
       </span>
       <span className="mt-1.5 flex items-center gap-1.5">
         {unseen && <ReadyDot className="size-2" />}
-        <span className="min-w-0 truncate font-display text-[17px] leading-tight">{storeName}</span>
+        <span className="min-w-0 truncate-display font-display text-[17px] leading-tight">{storeName}</span>
       </span>
     </button>
   );
