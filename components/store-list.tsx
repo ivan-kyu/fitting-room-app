@@ -71,8 +71,10 @@ function StoreRow({
   onOpen: () => void;
 }) {
   const ready = isTryOnReady(store);
+  // Store photos are mostly portrait fashion shots: crop near the top so the model's face stays in the 3:2 frame.
+  // 10% (not 0) skips some empty headroom on full-length shots without cutting heads on tightly framed ones.
   const thumb = store.thumbnail_url ? (
-    <Image src={store.thumbnail_url} alt="" fill sizes="140px" className="object-cover" />
+    <Image src={store.thumbnail_url} alt="" fill sizes="140px" className="object-cover object-[50%_10%]" />
   ) : (
     <span className="grid h-full place-items-center font-display text-[34px] text-ink-soft">{store.name.slice(0, 1)}</span>
   );

@@ -240,6 +240,7 @@ Ordered roughly by what unblocks real use. Each item names its files and how to 
 - [ ] **E3. Confirm browse-first.** The app already lets Users browse before adding a Base Photo; get the owners' final yes.
 - [ ] **E4. Open Figma notes for Sabrina:** "Browse stores" title over the tabs, the "?" on Stores without a Catalog, the "menu change" note on the Admin menu, the display font exploration (10 candidates on the Stores page).
 - [ ] **E5. Loop frames from real Stores.** Replace `public/try-on-loop/` with real Looks once Stores are loaded (B1).
+- [x] **E6. Faces in Store photos.** Store and Favorites row photos crop near the top (`object-position: 50% 10%`, a small top offset: pure top wastes headroom on full-length shots, 15 to 20% cuts heads on tight ones) so portrait shots keep the model's face in the 3:2 frame (2026-11-16). Face-aware focal points (vision job in the loader plus a column) skipped as not worth a migration for the PoC; revisit only if top crops still miss faces on real devices.
 ---
 
 ## 4. How to run a fresh session
