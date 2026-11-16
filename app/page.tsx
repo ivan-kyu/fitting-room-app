@@ -10,7 +10,7 @@ export default async function Home() {
 
   const [{ data: stores }, { data: favorites }, { data: looks }] = await Promise.all([
     supabase.from("stores").select("id, name, area, lat, lng, website, maps_url, thumbnail_url, vibe_tags, catalog_entries(count)"),
-    supabase.from("favorites").select("store_id"),
+    supabase.from("favorites").select("store_id").order("created_at", { ascending: false }),
     supabase
       .from("looks")
       .select("id, store_id, entry_ids, created_at, model, image_path")
