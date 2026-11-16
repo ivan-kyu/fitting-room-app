@@ -17,7 +17,11 @@ Website and Google Maps photos, checks every new image with AI and writes everyt
 Stores already loaded are skipped unless --refresh. A refresh keeps every image it finds again
 (same entry and id, no new AI check), adds new images and removes the ones no longer found.
 A refresh that finds none of a Store's images again leaves the Store as it was (its Website
-probably failed). A Store with Looks is never deleted.
+probably failed).
+
+A loaded Store is removed only when Google says its place is gone (NOT_FOUND) or closed
+permanently; every run checks this for the loaded Stores in scope. A Store with Looks is
+never removed.
 
   --area <id>        only this Area: ${AREAS.map((a) => a.id).join(", ")}
   --place <placeId>  only this Google place
@@ -59,14 +63,16 @@ type Candidate = { url: string; title?: string; productUrl: string | null; sourc
 type Img = { bytes: Uint8Array; mime: string; ext: string };
 /** A Catalog entry as loaded: its id and AI tags, the image's hash and, when the image is already in our storage, its URL. */
 type Kept = Candidate & Img & Omit<CatalogEntry, "image_url" | "product_url"> & { hash: string; imageUrl?: string };
-/** A Store from an earlier run: whether it has Looks, and its Catalog by image hash. */
-type Known = { storeId: string; hasLooks: boolean; byHash: Map<string, CatalogEntry> };
+/** A Store from an earlier run: its id and its Catalog by image hash. */
+type Known = { storeId: string; byHash: Map<string, CatalogEntry> };
+/** A Store in the database, as the start of a run reads it. */
+type Loaded = { id: string; place_id: string; name: string; area: string; looks: { count: number }[] };
 type Run = { db: Db; write: boolean; refresh: boolean; loaded: Set<string>; only?: string };
-type Outcome = "ready" | "muted" | "dropped" | "skipped" | "failed";
+type Outcome = "ready" | "muted" | "dropped" | "removed" | "skipped" | "failed";
 type Result = [Outcome, string];
 type Db = ReturnType<typeof createAdminClient>;
 
-const MARK: Record<Outcome, string> = { ready: "✓", muted: "✓", dropped: "✗", skipped: "–", failed: "!" };
+const MARK: Record<Outcome, string> = { ready: "✓", muted: "✓", dropped: "✗", removed: "✗", skipped: "–", failed: "!" };
 
 async function main() {
   const { values: args } = parseArgs({
@@ -83,19 +89,51 @@ async function main() {
   if (args.area && !AREAS.some((a) => a.id === args.area)) throw new Error(`Unknown area "${args.area}". Run with --help.`);
   const db = createAdminClient();
   const write = !args["dry-run"];
-  const { data: stores, error } = await db.from("stores").select("place_id");
+  const { data: stores, error } = await db.from("stores").select("id, place_id, name, area, looks(count)");
   if (error) throw error;
   const run: Run = { db, write, refresh: !!args.refresh, loaded: new Set(stores.map((s) => s.place_id)), only: args.area };
 
-  const places = args.place ? [await placeDetails(args.place)] : await discover(args.area);
+  const places = args.place ? [await placeDetails(args.place)].filter((p) => p != null) : await discover(args.area);
   console.log(`${places.length} places to check${write ? "" : " (dry run: nothing is written)"}\n`);
-  const tally: Record<Outcome, number> = { ready: 0, muted: 0, dropped: 0, skipped: 0, failed: 0 };
-  await mapPool(places, 3, async (place) => {
-    const [outcome, detail] = await loadPlace(place, run).catch((e): Result => ["failed", `failed: ${message(e)}`]);
+  const tally: Record<Outcome, number> = { ready: 0, muted: 0, dropped: 0, removed: 0, skipped: 0, failed: 0 };
+  const log = (name: string, [outcome, detail]: Result) => {
     tally[outcome]++;
-    console.log(`${MARK[outcome]} ${place.displayName?.text ?? place.id} · ${detail}`);
+    console.log(`${MARK[outcome]} ${name} · ${detail}`);
+  };
+
+  // Loaded Stores first: Google may have dropped some since the last run. Those are settled and not loaded again.
+  const searched = new Map(places.map((p) => [p.id, p]));
+  const inScope = stores.filter((s) => (args.place ? s.place_id === args.place : !args.area || s.area === args.area));
+  const settled = new Set<string>();
+  await mapPool(inScope, 3, async (store) => {
+    const result = await goneFromGoogle(store, searched.get(store.place_id), run).catch(
+      (e): Result => ["failed", `Google check failed, left as it was: ${message(e)}`],
+    );
+    if (!result) return;
+    settled.add(store.place_id);
+    log(store.name, result);
   });
+
+  await mapPool(
+    places.filter((p) => !settled.has(p.id)),
+    3,
+    async (place) => log(place.displayName?.text ?? place.id, await loadPlace(place, run).catch((e): Result => ["failed", `failed: ${message(e)}`])),
+  );
   console.log(`\nDone: ${Object.entries(tally).map(([outcome, n]) => `${n} ${outcome}`).join(" · ")}${write ? "" : " (dry run)"}`);
+}
+
+/**
+ * A loaded Store leaves the app only when Google says so: its place id answers NOT_FOUND, or the place is
+ * CLOSED_PERMANENTLY. A Store with Looks stays even then. Anything else (an error, a temporary closure, a place
+ * missing from today's search, a failed Website or AI check) never removes a Store. Returns null when it stays.
+ */
+async function goneFromGoogle(store: Loaded, searched: Place | undefined, { db, write }: Run): Promise<Result | null> {
+  const place = searched ?? (await placeDetails(store.place_id, ["id", "businessStatus"]));
+  const why = !place ? "gone from Google Places" : place.businessStatus === "CLOSED_PERMANENTLY" ? "closed permanently on Google" : null;
+  if (!why) return null;
+  if ((store.looks[0]?.count ?? 0) > 0) return ["skipped", `kept: ${why}, but it has Looks`];
+  if (write) await forget(db, store.id);
+  return ["removed", `removed (${why})`];
 }
 
 /** One place, start to finish. Returns the outcome and the rest of its log line. */
@@ -144,10 +182,8 @@ async function loadPlace(place: Place, { db, write, refresh, loaded, only }: Run
   // Finding none of its images again usually means the Website failed or blocked us this time (e.g. Shopify's 429), not a new Catalog.
   if (known?.byHash.size && !unchanged) return ["skipped", `${counts} · left as it was: none of its ${known.byHash.size} images found again`];
 
-  const { sellsWomenswear } = await checkStore(modelFor("storeCheck"), { name, websiteText });
-  if (!sellsWomenswear && !kept.length) {
-    if (known?.hasLooks) return ["skipped", `${counts} · not womenswear, but kept: it has Looks`];
-    if (known && write) await forget(db, known.storeId); // an earlier run kept it
+  // The Store check only decides whether a new place becomes a Store. A loaded Store is never dropped here (see goneFromGoogle).
+  if (!known && !kept.length && !(await checkStore(modelFor("storeCheck"), { name, websiteText })).sellsWomenswear) {
     return ["dropped", `${counts} · dropped (not womenswear)`];
   }
   const summary = await summarizeStore(
@@ -187,7 +223,7 @@ async function keep(candidate: Candidate, store: string, known: Known | null, se
 async function knownStore(db: Db, placeId: string): Promise<Known> {
   const { data: store, error } = await db
     .from("stores")
-    .select("id, looks(count), catalog_entries(id, kind, category, swimwear, colors, description, image_url, product_url, image_hash)")
+    .select("id, catalog_entries(id, kind, category, swimwear, colors, description, image_url, product_url, image_hash)")
     .eq("place_id", placeId)
     .single();
   if (error) throw error;
@@ -196,7 +232,7 @@ async function knownStore(db: Db, placeId: string): Promise<Known> {
     const hash = image_hash ?? (await quietly(download(entry.image_url)).then((img) => img && sha256(img.bytes)));
     if (hash) byHash.set(hash, entry);
   });
-  return { storeId: store.id, hasLooks: (store.looks[0]?.count ?? 0) > 0, byHash };
+  return { storeId: store.id, byHash };
 }
 
 /** Deletes a Store that has no Looks, with its Catalog (cascade) and its files. The database refuses a Store with Looks. */
@@ -260,17 +296,21 @@ async function save(db: Db, store: Omit<StoreRow, "id" | "created_at" | "thumbna
 
 // Google Places (New) ----------------------------------------------------------
 
-async function googlePlaces<T>(path: string, fieldMask: string, body?: object): Promise<T> {
+/** A Places API call. Null only for 404 NOT_FOUND, Google's answer for a place id that no longer exists; any other error throws. */
+async function googlePlaces<T>(path: string, fieldMask: string, body?: object): Promise<T | null> {
   const res = await fetch(`https://places.googleapis.com/v1/${path}`, {
     method: body ? "POST" : "GET",
     headers: { "Content-Type": "application/json", "X-Goog-Api-Key": KEY, "X-Goog-FieldMask": fieldMask },
     body: body && JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`Places API ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  return res.json() as Promise<T>;
+  const text = await res.text();
+  if (res.status === 404 && text.includes('"NOT_FOUND"')) return null;
+  if (!res.ok) throw new Error(`Places API ${res.status}: ${text.slice(0, 300)}`);
+  return JSON.parse(text) as T;
 }
 
-const placeDetails = (id: string) => googlePlaces<Place>(`places/${id}`, PLACE_FIELDS.join(","));
+/** Place Details, or null when Google says the place is gone. */
+const placeDetails = (id: string, fields = PLACE_FIELDS) => googlePlaces<Place>(`places/${id}`, fields.join(","));
 
 /** Text Search per Area and query, up to 3 pages each, deduped by place id. */
 async function discover(only?: string): Promise<Place[]> {
@@ -287,8 +327,8 @@ async function discover(only?: string): Promise<Place[]> {
           pageSize: 20,
           pageToken,
         });
-        for (const place of res.places ?? []) found.set(place.id, place);
-        pageToken = res.nextPageToken;
+        for (const place of res?.places ?? []) found.set(place.id, place);
+        pageToken = res?.nextPageToken;
         if (!pageToken) break;
       }
     }

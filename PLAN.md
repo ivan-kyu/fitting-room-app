@@ -97,7 +97,8 @@ All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
   - Places Text Search per Area; Website rule with link-in-bio resolution
   - Catalog from Shopify `products.json`, the WooCommerce Store API, or sitemap plus JSON-LD; up to 10 Maps photos
   - AI Catalog check per image, Store check, Store summary
-  - uploads to `catalog`; deletes a dropped Store with its files, unless it has Looks
+  - uploads to `catalog`
+  - a Store stays until Google drops it (2026-11-16): every run checks the loaded Stores in scope on Google first and removes one (with its files) only when its place id answers `404 NOT_FOUND` or it is `CLOSED_PERMANENTLY`, never when it has Looks. The Store check only decides whether a new place becomes a Store; a failed Website or a refresh never removes one. Outcome `removed` in the tally.
   - stable Catalogs (2026-11-16): a rerun skips Stores already loaded unless `--refresh`. A refresh matches images by SHA-256 (`catalog_entries.image_hash`): an image found again keeps its entry id, tags and file with no new AI check; new images are added; entries no longer found are removed last. A refresh that finds none of a Store's images again leaves the Store as it was. `looks.store_id` is `on delete restrict`, so a Store with Looks is never deleted.
   - flags `--area`, `--place`, `--refresh`, `--dry-run`, `--help`
   - **never run against Google** (no key yet)

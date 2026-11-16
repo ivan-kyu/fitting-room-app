@@ -10,6 +10,7 @@ A non-commercial proof of concept for two Admins and a few invited Users. Proves
 
 - **Areas:** Canggu, Pererenan, Seseh (Bali). Each Area is a centre point plus radius.
 - **Discovery:** Google Places API (New), run once by a load script. A place becomes a Store only if it is open for business, has a Website, and the Store check says it sells womenswear or unisex clothing.
+- **A Store stays until Google drops it.** A Store is removed only when Google Places no longer has its place (`NOT_FOUND`) or marks it closed permanently, and never while it has Looks. A failing Website, a thin Catalog, a Store check that changes its mind, a temporary closure or dropping out of the search results never remove a Store.
 - **Website rule:** own domain or shop platform (Shopify, Wix, Squarespace, WooCommerce...). Instagram, Facebook, WhatsApp and marketplace links do not count. A link-in-bio page (Linktree etc.) is followed once; if it leads to a real Website, that counts.
 - **No rating or review filter.**
 - **One physical shop is one Store.** Branches of the same label are separate Stores with separate Catalogs.
@@ -23,7 +24,7 @@ A non-commercial proof of concept for two Admins and a few invited Users. Proves
 - **Sources:** the Website first (Shopify `products.json`, WooCommerce Store API, otherwise a generic crawl), plus up to 10 Google Maps photos per Store.
 - **Loaded once** per Store by script. A rerun skips Stores already loaded; `--refresh` reloads them. Capped at 60 entries, newest first.
 - **Stable entries:** a refresh keeps every image it finds again (matched by its bytes) as the same entry, with the same id and tags, so Looks keep their Outfit entries. New images are added; entries no longer found are removed. A refresh that finds none of a Store's images again leaves the Store as it was.
-- **A Store with Looks is never deleted**, even when a refresh finds it no longer sells womenswear.
+- **A refresh never removes a Store;** it only changes its Catalog (see Stores).
 - **Images are copied into our storage** at load time.
 - **Catalog check (AI), per image:** keep or reject; Garment or Outfit Shot; Garment category (top, bottom, dress, one-piece, set, outerwear, swimwear); swimwear flag (also on Outfit Shots); dominant colours. Rejects menswear, kidswear, lingerie, bags, jewellery, hats, shoes, racks, storefronts, interiors, banners.
 - **Store summary (AI):** writes the two Vibe Tags and picks the row photo. For muted Stores, Vibe Tags come from Website text.
