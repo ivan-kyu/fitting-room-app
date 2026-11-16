@@ -134,6 +134,7 @@ All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
     - Area picker: custom paper card instead of the native select; account menu restyled to the Figma card; wordmark returns to the start (all of Bali, Stores tab, empty Mirror)
     - checked on a temporary mock page in a headless browser (deleted afterwards); not yet seen signed in with real data
   - `tsc` and `eslint` pass.
+- [x] Past Looks active ring (2026-11-16, owner feedback from a phone): the active tile's ring had no top edge on the first row. The sheet's scroll box (`overflow-y-auto`, no top padding) clipped the ring's 4px (2px ring plus 2px offset). `pt-1` on the Looks grid; Stores and Favorites unchanged. Checked in a headless browser on a throwaway copy of the grid markup.
 
 ---
 
