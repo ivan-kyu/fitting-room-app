@@ -54,7 +54,7 @@ Google only, through Supabase Auth (`auth.users`). `app/auth/callback/route.ts` 
 
 ## Store import
 
-_Checked against `main` at `221fe4c` (2026-11-16)._
+_Checked against `main` at `221fe4c` (2026-11-16); Store removal (step 2) updated 2026-11-16._
 
 Stores and their Catalogs come from one script, `scripts/load-stores.ts`, which an Admin runs by hand:
 
@@ -68,9 +68,21 @@ There is no schedule and no import screen in the app. The script reads `GOOGLE_M
 
 - Google Places (New) Text Search for every Area (Canggu, Pererenan, Seseh) and each of four queries: "women's clothing boutique", "fashion boutique", "swimwear shop", "clothing store".
 - Up to 3 pages of 20 results per search, deduped by place id.
-- `--place <placeId>` skips the search and loads that one place.
+- `--place <placeId>` skips the search and loads that one place (nothing, if Google no longer knows the id).
 
-### 2. Filter each place (`loadPlace`)
+### 2. Check loaded Stores on Google (`goneFromGoogle`)
+
+Every run, before loading anything, each Store already in `stores` (within `--area` or `--place`, when given) is checked on Google. **This is the only way a Store leaves the app.**
+
+- Its status comes from the search results; a Store the search did not return gets a Place Details call for `id,businessStatus` only.
+- **Removed** with its Catalog entries, files and Favorites when Google answers `404 NOT_FOUND` for its place id (Google's answer for a place it no longer has) or reports it `CLOSED_PERMANENTLY`.
+- **Kept and logged** when it has Looks, even then: `looks.store_id` is `on delete restrict`.
+- **Nothing changes** for anything else: another error (bad key, quota, network), `CLOSED_TEMPORARILY`, a place missing from today's search. A failed Website, a thin Catalog or the Store check never remove a Store either.
+- A Store removed or kept here is not loaded again in the same run.
+
+Known gap: Google sometimes gives a place a new id (after a move or a Maps data update). The old id then answers `NOT_FOUND`, so the Store is removed, and the search finds the shop again as a new place: a new Store with a fresh Catalog, without the old Favorites.
+
+### 3. Filter each place (`loadPlace`)
 
 Three places run at a time. A place is skipped when:
 
@@ -80,7 +92,7 @@ Three places run at a time. A place is skipped when:
 - it has no website;
 - its website is a social network or marketplace (Instagram, Facebook, Tokopedia, Shopee and so on). A link-in-bio page (linktr.ee and similar) is followed once to find a real Website.
 
-### 3. Collect candidate images
+### 4. Collect candidate images
 
 - From the Website, the first source that returns products wins:
   1. Shopify `/products.json`, newest first;
@@ -89,7 +101,7 @@ Three places run at a time. A place is skipped when:
 - Plus up to 10 Google Maps photos of the place.
 - Candidates are deduped by URL.
 
-### 4. Check each image (`keep`)
+### 5. Check each image (`keep`)
 
 - Four at a time. Download (JPEG, PNG or WebP only, at most 10 MB) and take a SHA-256 of the bytes.
 - The same bytes seen earlier in this run (one image at two URLs) are skipped.
@@ -97,13 +109,13 @@ Three places run at a time. A place is skipped when:
 - **A new image** goes to the `catalogCheck` job. Rejected: menswear, kidswear, lingerie, accessories, and garments with no category.
 - Stops once 60 images are kept (`CATALOG_CAP`).
 
-### 5. Decide the Store
+### 6. Decide the Store
 
 - **Refresh guard:** if the Store already had images and the refresh found none of them again, the Store is left exactly as it was. That almost always means the Website failed this time (seen with Shopify answering 429), not that the whole Catalog changed.
-- The `storeCheck` job reads the home page text and answers "sells womenswear?". If the answer is no and no image was kept, the Store is dropped. If an earlier run saved it, it is deleted with its Catalog files, **unless it has Looks**, in which case it is kept and logged.
+- **A new place with no image kept** goes to the `storeCheck` job, which reads the home page text and answers "sells womenswear?". If the answer is no, the place is dropped: nothing is saved. A place with kept images is never asked, and **a loaded Store is never asked or dropped**: only Google removes a Store (step 2).
 - Otherwise the `storeSummary` job writes the two Vibe Tags and picks a representative Catalog entry.
 
-### 6. Save (`save`, skipped with `--dry-run`)
+### 7. Save (`save`, skipped with `--dry-run`)
 
 1. Upsert the `stores` row by `place_id` (the Store keeps its id).
 2. Upload only the new images; upsert every kept entry by id with its position and `image_hash`.
@@ -112,11 +124,13 @@ Three places run at a time. A place is skipped when:
 
 `--dry-run` writes nothing, but it still reads the database and still makes every AI call, so it costs about the same as a real run.
 
-### 7. Outcome
+### 8. Outcome
 
 - `ready`: three or more entries (`TRY_ON_READY_MIN`), so the Store is Try-on Ready.
 - `muted`: saved with fewer than three entries; listed, but offers no try-on.
-- One log line per place, then a tally: ready, muted, dropped, skipped, failed. A refresh adds "(N unchanged)" to the kept count.
+- `dropped`: a new place that is not a Store; nothing saved.
+- `removed`: a loaded Store Google reports gone or closed permanently (step 2).
+- One log line per place, then a tally: ready, muted, dropped, removed, skipped, failed. A refresh adds "(N unchanged)" to the kept count.
 
 ### Running it again
 
@@ -128,7 +142,8 @@ Three places run at a time. A place is skipped when:
 | Catalog entries found again | Untouched | Same id, tags and file; no AI call |
 | New images | n/a | AI-checked and added |
 | Entries no longer found | Untouched | Deleted, last |
-| Store no longer womenswear | n/a | Deleted, unless it has Looks |
+| Store gone from Google or closed permanently | Removed, unless it has Looks | Removed, unless it has Looks |
+| Anything else (Website fails, no images kept, Store check) | Store stays | Store stays |
 
 What is still fragile:
 
@@ -243,7 +258,7 @@ Every AI call goes through the Vercel AI Gateway by model id. Text and vision jo
 | Each Look attempt | Look maker | `google/gemini-nano-banana-2.1` | Paints her, from her Base Photo, wearing the Outfit | ~$0.042 |
 | Each Look attempt, after the image | Look check | `google/gemini-3.5-flash-lite` | Confirms the result is her (not the catalog model) in the new clothes; a failing check counts as a failed attempt. If the check itself errors, the Look goes through | ~$0.0012 |
 | Loader, each new candidate image | Catalog check | `anthropic/claude-haiku-5.5` | Keep or reject; Garment or Outfit Shot, category, swimwear, colours, short description | ~$0.0005 |
-| Loader, each place that reaches step 5 | Store check | `anthropic/claude-haiku-5.5` | Does it sell women's or unisex clothing? | ~$0.0005 |
+| Loader, each new place with no image kept | Store check | `anthropic/claude-haiku-5.5` | Does it sell women's or unisex clothing? | ~$0.0005 |
 | Loader, each Store it saves | Store summary | `anthropic/claude-haiku-5.5` | Two Vibe Tags and the representative entry for the row photo | ~$0.0005 |
 
 The Haiku figure is an average over all Haiku jobs (billing groups by model, not by job): about 3,200 input tokens per call, because most calls carry an image.
@@ -252,8 +267,8 @@ The Haiku figure is an average over all Haiku jobs (billing groups by model, not
 
 - **One Look:** about $0.044 when the first attempt passes (Stylist, Look maker, Look check). A Look can take up to three attempts (same Outfit twice, then a new one), so the worst case is about $0.13. Failed attempts do not count toward the daily limit, but they are paid for.
 - **Loading a new Store:** about $0.03 to $0.05, almost all of it Catalog checks until 60 images are kept.
-- **A plain rerun:** no AI cost for Stores already loaded; places never saved are checked again.
-- **A `--refresh` of a Store:** only its new images, plus one Store check and one Store summary (about $0.001 when nothing changed).
+- **A plain rerun:** no AI cost for Stores already loaded (only the Google check of step 2); places never saved are checked again.
+- **A `--refresh` of a Store:** only its new images, plus one Store summary (about $0.0005 when nothing changed).
 - **A Base Photo:** about $0.0005.
 
 ### Spend so far (30 days to 2026-11-16)
