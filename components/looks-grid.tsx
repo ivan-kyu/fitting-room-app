@@ -3,17 +3,21 @@
 import { useState } from "react";
 import type { LookView, StoreView } from "@/lib/domain";
 import { Sweep } from "./photo-frame";
+import { ReadyDot } from "./store-list";
 
 export function LooksGrid({
   looks,
   stores,
   activeLookId,
+  unseenIds,
   empty,
   onPick,
 }: {
   looks: LookView[];
   stores: Map<string, StoreView>;
   activeLookId: string | null;
+  /** Looks she has not opened yet: a ready dot before the Store name. */
+  unseenIds: Set<string>;
   empty: React.ReactNode;
   onPick: (look: LookView) => void;
 }) {
@@ -24,17 +28,23 @@ export function LooksGrid({
     <ul className="grid grid-cols-3 gap-x-2 gap-y-4 pt-1">
       {looks.map((look) => (
         <li key={look.id}>
-          <LookTile look={look} storeName={stores.get(look.storeId)?.name ?? "A store"} active={activeLookId === look.id} onPick={() => onPick(look)} />
+          <LookTile
+            look={look}
+            storeName={stores.get(look.storeId)?.name ?? "A store"}
+            active={activeLookId === look.id}
+            unseen={unseenIds.has(look.id)}
+            onPick={() => onPick(look)}
+          />
         </li>
       ))}
     </ul>
   );
 }
 
-function LookTile({ look, storeName, active, onPick }: { look: LookView; storeName: string; active: boolean; onPick: () => void }) {
+function LookTile({ look, storeName, active, unseen, onPick }: { look: LookView; storeName: string; active: boolean; unseen: boolean; onPick: () => void }) {
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   return (
-    <button type="button" onClick={onPick} aria-label={`Look from ${storeName}`} className="block w-full text-left">
+    <button type="button" onClick={onPick} aria-label={`${unseen ? "New look" : "Look"} from ${storeName}`} className="block w-full text-left">
       <span
         className={`relative block aspect-[3/4] overflow-hidden rounded-[10px] ring-offset-2 ring-offset-paper-2 bg-paper ${active ? "ring-2 ring-ink" : ""}`}
       >
@@ -53,7 +63,10 @@ function LookTile({ look, storeName, active, onPick }: { look: LookView; storeNa
         )}
         {state === "loading" && <Sweep />}
       </span>
-      <span className="mt-1.5 block truncate font-display text-[17px] leading-tight">{storeName}</span>
+      <span className="mt-1.5 flex items-center gap-1.5">
+        {unseen && <ReadyDot className="size-2" />}
+        <span className="min-w-0 truncate font-display text-[17px] leading-tight">{storeName}</span>
+      </span>
     </button>
   );
 }
