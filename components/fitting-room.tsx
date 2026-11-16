@@ -19,11 +19,11 @@ type Tab = "stores" | "favorites" | "looks";
 type Toast = { id: number; text: string; store?: StoreView; look?: LookView };
 const AREA_ORDER = AREAS.map((a) => a.id as string);
 
+/** A copy with `id` added first or removed; Favorites rely on newest-first order. */
 const toggled = (set: Set<string>, id: string, on: boolean) => {
   const next = new Set(set);
-  if (on) next.add(id);
-  else next.delete(id);
-  return next;
+  next.delete(id);
+  return on ? new Set([id, ...next]) : next;
 };
 
 export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { me: Me; stores: StoreView[]; favoriteIds: string[]; looks: LookView[] }) {
@@ -77,6 +77,11 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
       (a, b) => Number(isTryOnReady(b)) - Number(isTryOnReady(a)) || rank(a) - rank(b) || a.name.localeCompare(b.name),
     );
   }, [stores, area, here]);
+  /** Her Favorites in the chosen Area, newest saved first (never sorted by distance). */
+  const favoriteStores = useMemo(
+    () => [...favorites].flatMap((id) => storeById.get(id) ?? []).filter((s) => area === "all" || s.area === area),
+    [favorites, storeById, area],
+  );
 
   const showMirror = () => setSnap((s) => (s === "full" ? "half" : s));
 
@@ -329,7 +334,7 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
           {tab === "favorites" && (
             <StoreList
               {...listProps}
-              stores={sorted.filter((s) => favorites.has(s.id))}
+              stores={favoriteStores}
               empty={<Empty title="Nothing saved yet." note="Tap the heart on any store to keep it here." />}
             />
           )}

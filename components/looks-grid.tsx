@@ -19,8 +19,9 @@ export function LooksGrid({
 }) {
   if (!looks.length) return <>{empty}</>;
 
+  // pt-1 leaves room for the active ring (2px + 2px offset); the sheet's scroll box would clip it on the first row.
   return (
-    <ul className="grid grid-cols-3 gap-x-2 gap-y-4">
+    <ul className="grid grid-cols-3 gap-x-2 gap-y-4 pt-1">
       {looks.map((look) => (
         <li key={look.id}>
           <LookTile look={look} storeName={stores.get(look.storeId)?.name ?? "A store"} active={activeLookId === look.id} onPick={() => onPick(look)} />
