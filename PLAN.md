@@ -6,7 +6,7 @@ Living tracker for the PoC. **Fresh sessions start here**, after `CLAUDE.md`.
 - Keep the vocabulary from `CONTEXT.md` (Store, Catalog, Garment, Outfit Shot, Outfit, Look, Mirror, Base Photo, Stylist, Try-on Ready, Vibe Tags, Admin, Invite List).
 - Owner rules: simple, DRY, lean; nothing from Auditdata; commit on a branch, never straight to `main`.
 
-Last updated: 2026-11-16.
+Last updated: 2026-11-18.
 
 ---
 
@@ -106,6 +106,8 @@ All decisions are recorded in `docs/spec-v1.md`; terms in `CONTEXT.md`.
 - [x] `CLAUDE.md` holds the project instructions (`AGENTS.md` is a symlink to it): start from the latest `main`, never commit to `main`, pull requests only, and only Ivan merges (after a production notice and explicit approval).
 
 ### 2.4 Verified
+
+- [x] Header Area alignment (2026-11-18). Optically centered the Area picker text and icons beside the wordmark and Base Photo control. Checked at 390x844 and 1440x900, including selecting Pererenan from the Area menu. TypeScript and ESLint pass; the local production build is blocked by the environment denying Turbopack's temporary worker port.
 
 - [x] `tsc`, `eslint` and `next build` all pass; the Impeccable detector finds nothing.
 - [x] End-to-end on the dev server with a temporary test account (since deleted): photo upload, photo check, Stylist, Nano Banana 2.1 Look (about 21 s and $0.034 to $0.042 each), saved Look, history, viewer.
