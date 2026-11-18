@@ -222,13 +222,14 @@ export function FittingRoom({ me, stores, favoriteIds, looks: initialLooks }: { 
             the fitting room
           </button>
           <span className="h-6 w-px shrink-0 bg-ink/60" aria-hidden />
+          {/* Courier Prime sits high in its line box; balance the Area picker optically. */}
           <button
             type="button"
             onClick={() => setAreaOpen((o) => !o)}
             aria-haspopup="listbox"
             aria-expanded={areaOpen}
             aria-label={`Area: ${area === "all" ? "all of Bali" : areaName(area)}`}
-            className="flex h-11 shrink-0 items-center gap-1 whitespace-nowrap text-[14px]"
+            className="flex h-11 shrink-0 items-center gap-1 whitespace-nowrap pt-1 text-[14px]"
           >
             <PinIcon size={15} />
             {area === "all" ? "Bali" : areaName(area)}
